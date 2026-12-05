@@ -1,6 +1,7 @@
 package com.jarvis.assistant.ui
 
 import com.jarvis.assistant.ChatMessage
+import androidx.compose.ui.platform.LocalUriHandler
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -208,13 +209,37 @@ fun JarvisHome(
                                     shape = RoundedCornerShape(16.dp),
                                     color = if (message.fromUser) Color(0xFF173A4A) else Panel
                                 ) {
-                                    Text(
-                                        message.text,
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                                        color = Color(0xFFEAF4FA),
-                                        fontSize = 14.sp,
-                                        lineHeight = 21.sp
-                                    )
+                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+                                        Text(
+                                            message.text,
+                                            color = Color(0xFFEAF4FA),
+                                            fontSize = 14.sp,
+                                            lineHeight = 21.sp
+                                        )
+                                        if (message.sources.isNotEmpty()) {
+                                            val uriHandler = LocalUriHandler.current
+                                            Spacer(Modifier.height(8.dp))
+                                            Text(
+                                                "SOURCES · ${message.sources.size}",
+                                                color = Muted,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                letterSpacing = 1.sp
+                                            )
+                                            message.sources.forEach { source ->
+                                                Text(
+                                                    "↗ ${source.title}",
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clickable { runCatching { uriHandler.openUri(source.url) } }
+                                                        .padding(vertical = 4.dp),
+                                                    color = Cyan,
+                                                    fontSize = 11.sp,
+                                                    lineHeight = 15.sp
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
