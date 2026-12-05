@@ -215,8 +215,9 @@ fun JarvisHome(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 onClick = onMicClick,
+                                enabled = !sending,
                                 shape = CircleShape,
-                                color = Color(0xFF1B3545)
+                                color = if (sending) Color(0xFF172331) else Color(0xFF1B3545)
                             ) {
                                 Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
                                     Text("MIC", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -224,8 +225,9 @@ fun JarvisHome(
                             }
                             Surface(
                                 onClick = onSpeakClick,
+                                enabled = !sending,
                                 shape = CircleShape,
-                                color = Color(0xFF1B3545)
+                                color = if (sending) Color(0xFF172331) else Color(0xFF1B3545)
                             ) {
                                 Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
                                     Text("SAY", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
