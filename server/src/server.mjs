@@ -1,0 +1,215 @@
+import http from "node:http";
+import { timingSafeEqual } from "node:crypto";
+
+const MAX_BODY_BYTES = 32 * 1024;
+const MAX_MESSAGES = 21;
+const MAX_TEXT_LENGTH = 8_000;
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT = 20;
+
+export function safeTokenEqual(expected, actual) {
+  if (typeof expected !== "string" || typeof actual !== "string") return false;
+  const left = Buffer.from(expected);
+  const right = Buffer.from(actual);
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+export function validateChatPayload(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    throw new Error("Request body must be a JSON object.");
+  }
+  if (typeof payload.message !== "string" || !payload.message.trim()) {
+    throw new Error("A non-empty message is required.");
+  }
+  if (payload.message.length > MAX_TEXT_LENGTH) {
+    throw new Error("Message exceeds the 8,000 character limit.");
+  }
+  if (payload.webSearch !== undefined && typeof payload.webSearch !== "boolean") {
+    throw new Error("webSearch must be true or false.");
+  }
+
+  const rawMessages = payload.messages ?? [{ role: "user", content: payload.message }];
+  if (!Array.isArray(rawMessages) || rawMessages.length < 1 || rawMessages.length > MAX_MESSAGES) {
+    throw new Error("Conversation must contain between 1 and 21 messages.");
+  }
+
+  const messages = rawMessages.map((item) => {
+    if (!item || !["user", "assistant"].includes(item.role)) {
+      throw new Error("Conversation contains an unsupported role.");
+    }
+    if (typeof item.content !== "string" || !item.content.trim() || item.content.length > MAX_TEXT_LENGTH) {
+      throw new Error("Conversation contains invalid message content.");
+    }
+    return { role: item.role, content: item.content };
+  });
+  if (messages.at(-1)?.role !== "user") {
+    throw new Error("The latest conversation message must be from the user.");
+  }
+  return { message: payload.message.trim(), messages, webSearch: payload.webSearch === true };
+}
+
+export function extractResponse(data) {
+  const textParts = [];
+  const sources = new Map();
+  for (const item of data?.output ?? []) {
+    if (item?.type !== "message" || item?.role !== "assistant") continue;
+    for (const part of item.content ?? []) {
+      if (part?.type !== "output_text" || typeof part.text !== "string") continue;
+      textParts.push(part.text);
+      for (const annotation of part.annotations ?? []) {
+        if (annotation?.type === "url_citation" && typeof annotation.url === "string") {
+          sources.set(annotation.url, {
+            title: typeof annotation.title === "string" ? annotation.title : annotation.url,
+            url: annotation.url
+          });
+        }
+      }
+    }
+  }
+  let reply = textParts.join("\n").trim();
+  if (!reply) throw new Error("The model returned no text.");
+  if (sources.size) {
+    reply += "\n\nSources:\n" + [...sources.values()]
+      .map((source) => `- ${source.title}: ${source.url}`)
+      .join("\n");
+  }
+  return reply;
+}
+
+function json(res, status, value) {
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff"
+  });
+  res.end(JSON.stringify(value));
+}
+
+async function readJson(req) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    total += chunk.length;
+    if (total > MAX_BODY_BYTES) throw Object.assign(new Error("Request body is too large."), { status: 413 });
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw Object.assign(new Error("Request body must be valid JSON."), { status: 400 });
+  }
+}
+
+function createRateLimiter() {
+  const requests = new Map();
+  return (key, now = Date.now()) => {
+    const recent = (requests.get(key) ?? []).filter((time) => now - time < RATE_WINDOW_MS);
+    if (recent.length >= RATE_LIMIT) {
+      requests.set(key, recent);
+      return false;
+    }
+    recent.push(now);
+    requests.set(key, recent);
+    if (requests.size > 2_000) {
+      for (const [ip, times] of requests) {
+        if (!times.some((time) => now - time < RATE_WINDOW_MS)) requests.delete(ip);
+      }
+    }
+    return true;
+  };
+}
+
+export function createJarvisServer({
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  clock = Date.now
+} = {}) {
+  const allowRequest = createRateLimiter();
+
+  return http.createServer(async (req, res) => {
+    if (req.method === "GET" && req.url === "/health") {
+      return json(res, 200, {
+        ok: true,
+        service: "jarvis-backend",
+        configured: Boolean(env.OPENAI_API_KEY && env.JARVIS_CLIENT_TOKEN)
+      });
+    }
+    if (req.method !== "POST" || req.url !== "/chat") {
+      return json(res, 404, { error: "Not found." });
+    }
+
+    const authorization = req.headers.authorization ?? "";
+    const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!env.JARVIS_CLIENT_TOKEN || !safeTokenEqual(env.JARVIS_CLIENT_TOKEN, suppliedToken)) {
+      return json(res, 401, { error: "Unauthorized." });
+    }
+
+    const clientAddress = req.socket.remoteAddress ?? "unknown";
+    if (!allowRequest(clientAddress, clock())) {
+      return json(res, 429, { error: "Too many requests. Please wait and retry." });
+    }
+
+    if (!env.OPENAI_API_KEY) {
+      return json(res, 503, { error: "The AI provider is not configured on this server." });
+    }
+
+    let payload;
+    try {
+      const contentType = req.headers["content-type"] ?? "";
+      if (!contentType.toLowerCase().startsWith("application/json")) {
+        return json(res, 415, { error: "Content-Type must be application/json." });
+      }
+      payload = validateChatPayload(await readJson(req));
+    } catch (error) {
+      return json(res, error.status ?? 400, { error: error.message });
+    }
+
+    const requestBody = {
+      model: env.JARVIS_MODEL || "gpt-6.2-astra",
+      input: payload.messages
+    };
+    if (payload.webSearch) {
+      requestBody.tools = [{ type: "web_search" }];
+      requestBody.include = ["web_search_call.action.sources"];
+    }
+
+    try {
+      const upstream = await fetchImpl("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env.OPENAI_API_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(60_000)
+      });
+      const data = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const status = upstream.status === 429 ? 429 : 502;
+        return json(res, status, {
+          error: status === 429
+            ? "The AI provider is rate-limiting requests. Please retry shortly."
+            : "The AI provider could not complete this request."
+        });
+      }
+      return json(res, 200, { reply: extractResponse(data) });
+    } catch (error) {
+      const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+      return json(res, timedOut ? 504 : 502, {
+        error: timedOut ? "The AI provider request timed out." : "The AI provider is temporarily unreachable."
+      });
+    }
+  });
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const port = Number.parseInt(process.env.PORT || "8080", 10);
+  const host = process.env.HOST || "0.0.0.0";
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("PORT must be a valid TCP port.");
+  }
+  const server = createJarvisServer();
+  server.listen(port, host, () => {
+    process.stdout.write(`JARVIS backend listening on ${host}:${port}\n`);
+  });
+}
