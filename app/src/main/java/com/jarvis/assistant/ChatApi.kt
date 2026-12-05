@@ -20,6 +20,7 @@ object ChatApi {
         baseUrl: String,
         message: String,
         webSearch: Boolean = false,
+        bearerToken: String,
         history: List<ChatMessage> = emptyList(),
         onResult: (Result<String>) -> Unit
     ) {
@@ -28,6 +29,7 @@ object ChatApi {
                 require(baseUrl.startsWith("https://")) {
                     "Configure a trusted HTTPS JARVIS_API_BASE_URL before connecting."
                 }
+                require(bearerToken.isNotBlank()) { "Save your JARVIS backend access token in Settings." }
                 val endpoint = baseUrl.trimEnd('/') + "/chat"
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
@@ -37,6 +39,7 @@ object ChatApi {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Authorization", "Bearer $bearerToken")
                 }
 
                 try {
