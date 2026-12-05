@@ -1,3 +1,5 @@
+import { getSkillForIntent } from "./skills.mjs";
+
 const INTENTS = [
   { name: "research", pattern: /\b(research|latest|current|compare sources|verify|sources|news|today)\b|\b(jaanch|taza|khabar|research)\b/i },
   { name: "explain", pattern: /\b(explain|teach|why|how does|meaning|define|samjha|batao|kyun|kaise)\b/i },
@@ -13,11 +15,12 @@ export function classifyIntent(payload) {
 
 export function createBrainPlan(payload) {
   const intent = classifyIntent(payload);
+  const skill = getSkillForIntent(intent);
   const safeguards = [
     "JARVIS Core Brain: first understand intent, then select the appropriate skill and response strategy.",
     "Use conversation history to resolve references and avoid asking for information already provided.",
     "Do not claim an action, tool call, search, memory write, or device change unless the corresponding capability actually ran successfully.",
-    "For device actions, explain the proposed action and require explicit user confirmation before any consequential change. If no device-action tool is connected, explain that the action is not available yet.",
+    "For device actions, explain the proposed action and require explicit user confirmation before any consequential change. The Android action adapter is currently unavailable; never imply that an action was executed.",
     "Keep private credentials and secrets out of replies, logs, memory, and model prompts."
   ];
   const strategies = {
@@ -29,6 +32,7 @@ export function createBrainPlan(payload) {
   };
   return {
     intent,
+    skill,
     instructions: [...safeguards, strategies[intent]].join("\n\n")
   };
 }
