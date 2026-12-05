@@ -265,7 +265,12 @@ class MainActivity : ComponentActivity() {
             .putBoolean("web_search_v1", true)
             .putString("conversation_mode_v1", "RESEARCH")
             .apply()
-        sendMessage("Research the latest developments in artificial intelligence. Compare reliable sources, verify key claims, and provide source links.")
+        val researchRequest = if (topic.isBlank()) {
+            "Research the latest developments in artificial intelligence. Compare reliable sources, verify key claims, and provide source links."
+        } else {
+            "Research this topic: $topic. Compare multiple reliable sources, verify key claims, explain important disagreements or uncertainty, and provide source links."
+        }
+        sendMessage(researchRequest)
     }
 
     private fun speakText(text: String) {
@@ -299,6 +304,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchSpeechRecognition() {
+        if (speaking.value) stopSpeaking()
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             when (languageMode.value) {
