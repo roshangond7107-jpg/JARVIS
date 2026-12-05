@@ -251,7 +251,7 @@ class MainActivity : ComponentActivity() {
                 languageMode.value == "HINGLISH" && text.any { it.code in 0x0900..0x097F } ->
                     Locale.forLanguageTag("hi-IN")
                 languageMode.value == "HINGLISH" -> Locale.forLanguageTag("en-IN")
-                languageMode.value == "AUTO" && text.any { it in '\\u0900'..'\\u097F' } ->
+                languageMode.value == "AUTO" && text.any { it.code in 0x0900..0x097F } ->
                     Locale.forLanguageTag("hi-IN")
                 else -> Locale.getDefault()
             }
