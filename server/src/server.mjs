@@ -1,7 +1,7 @@
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
 
-const MAX_BODY_BYTES = 32 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_MESSAGES = 21;
 const MAX_TEXT_LENGTH = 8_000;
 const RATE_WINDOW_MS = 60_000;
