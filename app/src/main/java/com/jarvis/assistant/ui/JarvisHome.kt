@@ -71,6 +71,10 @@ fun JarvisHome(
     listening: Boolean,
     sending: Boolean,
     webSearchEnabled: Boolean,
+    languageMode: String,
+    conversationMode: String,
+    onLanguageModeChange: (String) -> Unit,
+    onConversationModeChange: (String) -> Unit,
     onToggleWebSearch: () -> Unit,
     autoSpeakEnabled: Boolean,
     onToggleAutoSpeak: () -> Unit,
@@ -129,7 +133,27 @@ fun JarvisHome(
                 }
 
                 Text(if (listening) "LISTENING" else if (sending) "PROCESSING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
+                        Surface(onClick = { onLanguageModeChange(option) }, shape = RoundedCornerShape(8.dp),
+                            color = if (languageMode == option) Color(0xFF174456) else Color(0xFF172331)) {
+                            Text(option, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                                color = if (languageMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH").forEach { option ->
+                        Surface(onClick = { onConversationModeChange(option) }, shape = RoundedCornerShape(8.dp),
+                            color = if (conversationMode == option) Color(0xFF174456) else Color(0xFF172331)) {
+                            Text(option, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+                                color = if (conversationMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 if (messages.isEmpty()) {
                     Spacer(Modifier.weight(1f))
                     HolographicCore(active = listening || sending, diameter = if (compactLayout) 156.dp else 218.dp)
