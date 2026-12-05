@@ -42,7 +42,8 @@ fun JarvisHome(
     listening: Boolean,
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
-    onMicClick: () -> Unit
+    onMicClick: () -> Unit,
+    onSpeakClick: () -> Unit
 ) {
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink,
@@ -109,14 +110,23 @@ fun JarvisHome(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("VOICE INPUT IS USER-ACTIVATED", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 onClick = onMicClick,
                                 shape = CircleShape,
                                 color = Color(0xFF1B3545)
                             ) {
-                                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
                                     Text("MIC", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Surface(
+                                onClick = onSpeakClick,
+                                shape = CircleShape,
+                                color = Color(0xFF1B3545)
+                            ) {
+                                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                                    Text("SAY", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             Surface(
@@ -124,7 +134,7 @@ fun JarvisHome(
                                 shape = RoundedCornerShape(14.dp),
                                 color = Cyan
                             ) {
-                                Box(Modifier.padding(horizontal = 17.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.padding(horizontal = 15.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
                                     Text("SEND", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 }
                             }
