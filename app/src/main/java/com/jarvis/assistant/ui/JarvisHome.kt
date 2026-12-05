@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -44,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +72,7 @@ fun JarvisHome(
     reply: String,
     listening: Boolean,
     sending: Boolean,
+    speaking: Boolean,
     webSearchEnabled: Boolean,
     languageMode: String,
     conversationMode: String,
@@ -81,6 +84,7 @@ fun JarvisHome(
     messages: List<ChatMessage>,
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
+    onResearchClick: () -> Unit,
     onMicClick: () -> Unit,
     onSpeakClick: () -> Unit,
     onClearHistory: () -> Unit,
@@ -134,7 +138,7 @@ fun JarvisHome(
 
                 Text(if (listening) "LISTENING" else if (sending) "PROCESSING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
                 Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
                         Surface(onClick = { onLanguageModeChange(option) }, shape = RoundedCornerShape(8.dp),
                             color = if (languageMode == option) Color(0xFF174456) else Color(0xFF172331)) {
@@ -144,7 +148,7 @@ fun JarvisHome(
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH").forEach { option ->
                         Surface(onClick = { onConversationModeChange(option) }, shape = RoundedCornerShape(8.dp),
                             color = if (conversationMode == option) Color(0xFF174456) else Color(0xFF172331)) {
@@ -165,7 +169,7 @@ fun JarvisHome(
                     Text(reply, color = Color(0xFF8293A8), fontSize = 12.sp, lineHeight = 19.sp)
                     Spacer(Modifier.height(if (compactLayout) 9.dp else 14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(onClick = { onSend("Research the latest developments in artificial intelligence") }, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
+                        Surface(onClick = onResearchClick, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
                             Text("RESEARCH", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
                         Surface(onClick = { onSend("Explain a complex topic in simple terms") }, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
@@ -267,7 +271,7 @@ fun JarvisHome(
                                 color = if (sending) Color(0xFF172331) else Color(0xFF1B3545)
                             ) {
                                 Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                                    Text("SAY", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (speaking) "STOP" else "SAY", color = if (speaking) Color(0xFFFFA8A8) else Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             Surface(
