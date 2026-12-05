@@ -1,0 +1,140 @@
+package com.jarvis.assistant.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val Ink = Color(0xFF070B12)
+private val Panel = Color(0xFF101925)
+private val Cyan = Color(0xFF63DDF2)
+private val Muted = Color(0xFF8293A8)
+
+@Composable
+fun JarvisHome(
+    transcript: String,
+    reply: String,
+    listening: Boolean,
+    onTextChanged: (String) -> Unit,
+    onSend: (String) -> Unit,
+    onMicClick: () -> Unit
+) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        background = Ink,
+        surface = Panel,
+        primary = Cyan,
+        onBackground = Color(0xFFEAF4FA),
+        onSurface = Color(0xFFEAF4FA)
+    )) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("JARVIS", color = Color(0xFFEAF4FA), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
+                    Text("PERSONAL AI", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                }
+
+                Spacer(Modifier.weight(1f))
+                Box(
+                    modifier = Modifier.size(196.dp).background(
+                        brush = Brush.radialGradient(listOf(Color(0x4436CDEB), Color(0x1436CDEB), Color.Transparent)),
+                        shape = CircleShape
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier.size(112.dp).background(
+                            brush = Brush.radialGradient(listOf(Color(0xFFB7F5FF), Color(0xFF3BAFC9), Color(0xFF153B55))),
+                            shape = CircleShape
+                        )
+                    )
+                }
+                Spacer(Modifier.height(28.dp))
+                Text(if (listening) "LISTENING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(reply, color = Color(0xFFD8E4ED), fontSize = 15.sp, lineHeight = 23.sp)
+                Spacer(Modifier.weight(1f))
+
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(16.dp)
+                ) {
+                    BasicTextField(
+                        value = transcript,
+                        onValueChange = onTextChanged,
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = TextStyle(color = Color(0xFFEAF4FA), fontSize = 15.sp),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        decorationBox = { inner ->
+                            Box {
+                                if (transcript.isEmpty()) Text("Message JARVIS…", color = Muted, fontSize = 15.sp)
+                                inner()
+                            }
+                        }
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("VOICE INPUT IS USER-ACTIVATED", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                onClick = onMicClick,
+                                shape = CircleShape,
+                                color = Color(0xFF1B3545)
+                            ) {
+                                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                                    Text("MIC", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Surface(
+                                onClick = { onSend(transcript) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = Cyan
+                            ) {
+                                Box(Modifier.padding(horizontal = 17.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
+                                    Text("SEND", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Independent Android assistant · Early build", color = Color(0xFF56687C), fontSize = 10.sp)
+            }
+        }
+    }
+}
