@@ -80,6 +80,7 @@ fun JarvisHome(
     onClearHistory: () -> Unit
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
+    var showPrivacyDialog by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink,
         surface = Panel,
@@ -247,8 +248,29 @@ fun JarvisHome(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("J.A.R.V.I.S.  ·  v$appVersion", color = Color(0xFF56687C), fontSize = 10.sp, letterSpacing = 0.8.sp)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("J.A.R.V.I.S.  ·  v$appVersion", color = Color(0xFF56687C), fontSize = 10.sp, letterSpacing = 0.8.sp)
+                    Text("PRIVACY", modifier = Modifier.clickable { showPrivacyDialog = true }.padding(6.dp), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
                 }
+                }
+            }
+            if (showPrivacyDialog) {
+                AlertDialog(
+                    onDismissRequest = { showPrivacyDialog = false },
+                    title = { Text("Your privacy") },
+                    text = {
+                        Text(
+                            "Chat history is saved on this device in app-private storage, but it is not encrypted by this app. When a trusted backend is configured, JARVIS sends your latest message and up to 20 recent conversation messages to that server for context. Only connect a server you trust.\n\nVoice input starts only after you tap MIC and grant permission; Android speech recognition may use your device's configured recognition service. Voice replies use your installed text-to-speech engine.\n\nUse CLEAR to delete the conversation saved on this device. Clearing local history does not delete copies already sent to a backend.",
+                            color = Muted
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showPrivacyDialog = false }) { Text("Got it", color = Cyan) }
+                    },
+                    containerColor = Panel,
+                    titleContentColor = Color(0xFFEAF4FA),
+                    textContentColor = Muted
+                )
             }
             if (showClearDialog) {
                 AlertDialog(
