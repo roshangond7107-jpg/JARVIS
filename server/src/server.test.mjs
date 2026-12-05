@@ -192,6 +192,39 @@ test("authenticated chat forwards web-search preference and returns citations", 
 });
 
 
+test("Core Brain automatically enables web search for explicit research requests", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  let providerBody;
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: token },
+    fetchImpl: async (_url, init) => {
+      providerBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          output: [{ type: "message", role: "assistant", content: [{ type: "output_text", text: "Research result." }] }]
+        })
+      };
+    }
+  }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        message: "Search online for the latest astronomy news",
+        messages: [{ role: "user", content: "Search online for the latest astronomy news" }],
+        webSearch: false
+      })
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(providerBody.tools, [{ type: "web_search" }]);
+    assert.equal(body.intent, "research");
+    assert.equal(body.skill, "research");
+  });
+});
+
 test("authenticated connection health verifies server and provider configuration", async () => {
   const token = "client-secret-0123456789abcdef0123456789abcdef";
   await withServer({
