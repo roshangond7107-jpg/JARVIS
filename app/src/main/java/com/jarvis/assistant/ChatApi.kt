@@ -10,12 +10,12 @@ import java.util.concurrent.Executors
  * Small backend adapter. The app sends only the user's message to a trusted
  * HTTPS endpoint; provider credentials must live on that server, never in the APK.
  *
- * Contract: POST {baseUrl}/chat with {"message":"..."} and receive {"reply":"..."}.
+ * Contract: POST {baseUrl}/chat with {"message":"...","webSearch":false} and receive {"reply":"..."}.
  */
 object ChatApi {
     private val executor = Executors.newSingleThreadExecutor()
 
-    fun send(baseUrl: String, message: String, onResult: (Result<String>) -> Unit) {
+    fun send(baseUrl: String, message: String, webSearch: Boolean = false, onResult: (Result<String>) -> Unit) {
         executor.execute {
             val result = runCatching {
                 require(baseUrl.startsWith("https://")) {
@@ -33,7 +33,10 @@ object ChatApi {
                 }
 
                 try {
-                    val payload = JSONObject().put("message", message).toString()
+                    val payload = JSONObject()
+                        .put("message", message)
+                        .put("webSearch", webSearch)
+                        .toString()
                     connection.outputStream.use { output ->
                         output.write(payload.toByteArray(StandardCharsets.UTF_8))
                     }
