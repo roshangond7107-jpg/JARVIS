@@ -4,8 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import org.json.JSONArray
-import org.json.JSONObject
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
@@ -151,40 +149,25 @@ class MainActivity : ComponentActivity() {
         conversation.clear()
         transcript.value = ""
         assistantReply.value = "Ready when you are."
-        getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
-            .remove("conversation_v1").apply()
+        runCatching { LocalConversationStore.clear(this) }
+            .onFailure { assistantReply.value = "Could not clear saved history: ${it.message ?: "storage error"}" }
     }
 
     private fun persistConversation() {
-        val history = JSONArray()
-        conversation.takeLast(100).forEach { message ->
-            history.put(JSONObject().apply {
-                put("fromUser", message.fromUser)
-                put("text", message.text.take(8_000))
-            })
-        }
-        getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
-            .putString("conversation_v1", history.toString()).apply()
+        runCatching { LocalConversationStore.save(this, conversation.toList()) }
+            .onFailure { assistantReply.value = "I couldn't securely save this conversation. ${it.message ?: "Please try again."}" }
     }
 
     private fun loadConversation() {
-        val saved = getSharedPreferences("jarvis_local", MODE_PRIVATE)
-            .getString("conversation_v1", null) ?: return
-        try {
-            val history = JSONArray(saved)
-            val start = (history.length() - 100).coerceAtLeast(0)
-            for (index in start until history.length()) {
-                val item = history.getJSONObject(index)
-                val text = item.optString("text").take(8_000)
-                if (text.isNotBlank() && text != "JARVIS is thinking…") {
-                    conversation.add(ChatMessage(item.optBoolean("fromUser"), text))
-                }
+        runCatching { LocalConversationStore.load(this) }
+            .onSuccess { restored ->
+                conversation.addAll(restored)
+                conversation.lastOrNull { !it.fromUser }?.let { assistantReply.value = it.text }
             }
-            conversation.lastOrNull { !it.fromUser }?.let { assistantReply.value = it.text }
-        } catch (_: Exception) {
-            getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
-                .remove("conversation_v1").apply()
-        }
+            .onFailure {
+                // Keep the encrypted record intact if the Keystore key is unavailable or data is invalid.
+                assistantReply.value = "Saved conversation couldn't be opened securely. Its stored data has been preserved."
+            }
     }
     private fun speakReply() {
         speakText(assistantReply.value)
