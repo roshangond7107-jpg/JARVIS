@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,6 +18,8 @@ class MainActivity : ComponentActivity() {
     private val transcript = mutableStateOf("")
     private val assistantReply = mutableStateOf("Ready when you are.")
     private val listening = mutableStateOf(false)
+    private var textToSpeech: TextToSpeech? = null
+    private var ttsReady = false
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -41,6 +44,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        textToSpeech = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) textToSpeech?.language = Locale.getDefault()
+        }
         setContent {
             JarvisHome(
                 transcript = transcript.value,
@@ -55,8 +62,18 @@ class MainActivity : ComponentActivity() {
                         "JARVIS interface is online. AI backend integration is the next milestone."
                     }
                 },
-                onMicClick = ::requestVoiceInput
+                onMicClick = ::requestVoiceInput,
+                onSpeakClick = ::speakReply
             )
+        }
+    }
+
+    private fun speakReply() {
+        val engine = textToSpeech
+        if (ttsReady && engine != null) {
+            engine.speak(assistantReply.value, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
+        } else {
+            assistantReply.value = "Speech output is still initializing. Try again in a moment."
         }
     }
 
@@ -79,5 +96,12 @@ class MainActivity : ComponentActivity() {
             listening.value = false
             assistantReply.value = "Speech recognition isn't available on this device."
         }
+    }
+
+    override fun onDestroy() {
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
+        super.onDestroy()
     }
 }
