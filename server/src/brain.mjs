@@ -1,10 +1,10 @@
 import { getSkillForIntent } from "./skills.mjs";
 
 const INTENTS = [
-  { name: "research", pattern: /\b(research|latest|current|compare sources|verify|sources|news|today)\b|\b(jaanch|taza|khabar|research)\b/i },
+  { name: "research", pattern: /\b(research|search|look up|find online|latest|current|compare sources|verify|sources|news|today|google)\b|\b(jaanch|taza|khabar|dhundo|khojo|internet pe|online dhoondo)\b/i },
   { name: "explain", pattern: /\b(explain|teach|why|how does|meaning|define|samjha|batao|kyun|kaise)\b/i },
-  { name: "planning", pattern: /\b(plan|schedule|roadmap|organize|prioriti[sz]e|routine|timetable)\b/i },
-  { name: "device_action", pattern: /\b(open app|turn on|turn off|set (an )?alarm|call|send message|change setting)\b/i }
+  { name: "planning", pattern: /\b(plan|schedule|roadmap|organize|prioriti[sz]e|routine|timetable)\b|\b(plan banao|routine banao|time table banao)\b/i },
+  { name: "device_action", pattern: /\b(open app|turn on|turn off|set (an )?alarm|call|send message|change setting)\b|\b(app kholo|alarm lagao|band karo|chalu karo|message bhejo|call karo)\b/i }
 ];
 
 export function classifyIntent(payload) {
