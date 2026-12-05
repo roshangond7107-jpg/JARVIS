@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 .orEmpty()
             if (spoken.isNotBlank()) {
                 transcript.value = spoken
-                assistantReply.value = "Voice input received. AI connection is the next milestone."
+                sendMessage(spoken)
             } else {
                 assistantReply.value = "I didn't catch that. You can try again."
             }
@@ -54,17 +54,31 @@ class MainActivity : ComponentActivity() {
                 reply = assistantReply.value,
                 listening = listening.value,
                 onTextChanged = { transcript.value = it },
-                onSend = { message ->
-                    transcript.value = message
-                    assistantReply.value = if (message.isBlank()) {
-                        "Tell me what you need."
-                    } else {
-                        "JARVIS interface is online. AI backend integration is the next milestone."
-                    }
-                },
+                onSend = ::sendMessage,
                 onMicClick = ::requestVoiceInput,
                 onSpeakClick = ::speakReply
             )
+        }
+    }
+
+    private fun sendMessage(message: String) {
+        val cleanMessage = message.trim()
+        if (cleanMessage.isEmpty()) {
+            assistantReply.value = "Tell me what you need."
+            return
+        }
+        transcript.value = cleanMessage
+        if (BuildConfig.JARVIS_API_BASE_URL.isBlank()) {
+            assistantReply.value = "Chat backend isn't configured yet. Add JARVIS_API_BASE_URL to the build settings to connect your secure server."
+            return
+        }
+        assistantReply.value = "JARVIS is thinking…"
+        ChatApi.send(BuildConfig.JARVIS_API_BASE_URL, cleanMessage) { result ->
+            runOnUiThread {
+                assistantReply.value = result.getOrElse { error ->
+                    "I couldn't reach the AI service. ${error.message ?: "Please try again."}"
+                }
+            }
         }
     }
 
