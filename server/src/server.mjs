@@ -233,7 +233,8 @@ export function createJarvisServer({
     const ollamaUrl = env.OLLAMA_URL || "http://127.0.0.1:11434/api/chat";
     const localInstructions = [
       "You are JARVIS, an intelligent, context-aware assistant.",
-      "Understand Hindi, English, and Hinglish. Match the user's language and selected conversation style.",
+      languageInstructions,
+      styleInstructions,
       "Use the supplied conversation history. Be honest about uncertainty.",
       payload.webSearch
         ? "Web search is unavailable in this local fallback. Do not claim to have searched the internet or invent citations. Tell the user that online research is temporarily unavailable."
@@ -291,7 +292,8 @@ export function createJarvisServer({
     }
   });
   server.headersTimeout = 15_000;
-  server.requestTimeout = 30_000;
+  // Provider calls may take up to 60 seconds; keep the HTTP request window longer.
+  server.requestTimeout = 75_000;
   server.keepAliveTimeout = 5_000;
   return server;
 }
