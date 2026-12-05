@@ -259,6 +259,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startResearch() {
+        val topic = transcript.value.trim()
         webSearchEnabled.value = true
         conversationMode.value = "RESEARCH"
         getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
