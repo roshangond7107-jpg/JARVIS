@@ -290,11 +290,13 @@ export function createJarvisServer({
             sources: extracted.sources,
             provider: "cloud",
             intent: brainPlan.intent,
-            skill: brainPlan.skill.id
+            skill: brainPlan.skill.id,
+            skillAvailable: brainPlan.skill.available,
+            requiresConfirmation: brainPlan.skill.requiresConfirmation
           });
         } catch (cloudError) {
           if (!ollamaConfigured) throw cloudError;
-          return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true, intent: brainPlan.intent, skill: brainPlan.skill.id });
+          return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true, intent: brainPlan.intent, skill: brainPlan.skill.id, skillAvailable: brainPlan.skill.available, requiresConfirmation: brainPlan.skill.requiresConfirmation });
         }
       }
       if (ollamaConfigured) {
