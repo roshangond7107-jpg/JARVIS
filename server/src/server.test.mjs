@@ -276,3 +276,36 @@ test("falls back to Ollama when cloud provider fails", async () => {
     assert.equal(calls, 2);
   });
 });
+
+
+test("local Ollama health is reported as configured and receives language/style instructions", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  let requestBody;
+  await withServer({
+    env: { JARVIS_CLIENT_TOKEN: token, OLLAMA_MODEL: "tiny-test-model" },
+    fetchImpl: async (_url, init) => {
+      requestBody = JSON.parse(init.body);
+      return { ok: true, status: 200, json: async () => ({ message: { content: "Bilkul, main samjhata hoon." } }) };
+    }
+  }, async (baseUrl) => {
+    const health = await fetch(baseUrl + "/health");
+    assert.equal((await health.json()).configured, true);
+    const authHealth = await fetch(baseUrl + "/health/auth", {
+      headers: { Authorization: "Bearer " + token }
+    });
+    assert.equal(authHealth.status, 200);
+    const response = await fetch(baseUrl + "/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({
+        message: "Explain this",
+        messages: [{ role: "user", content: "Explain this" }],
+        languageMode: "HINGLISH",
+        conversationMode: "TUTOR"
+      })
+    });
+    assert.equal(response.status, 200);
+    assert.match(requestBody.messages[0].content, /conversational Hinglish/);
+    assert.match(requestBody.messages[0].content, /Teach step by step/);
+  });
+});
