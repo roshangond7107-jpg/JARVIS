@@ -27,6 +27,8 @@ class MainActivity : ComponentActivity() {
     private val autoSpeakEnabled = mutableStateOf(false)
     private val backendUrl = mutableStateOf("")
     private val backendToken = mutableStateOf("")
+    private val backendTestStatus = mutableStateOf("")
+    private val backendTesting = mutableStateOf(false)
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
     private var pendingSpeech: String? = null
@@ -101,6 +103,19 @@ class MainActivity : ComponentActivity() {
                 onClearHistory = ::clearConversation,
                 backendUrl = backendUrl.value,
                 backendTokenConfigured = backendToken.value.isNotBlank(),
+                backendTestStatus = backendTestStatus.value,
+                backendTesting = backendTesting.value,
+                onTestBackendConnection = { url, draftToken ->
+                    val token = draftToken.ifBlank { backendToken.value }
+                    backendTesting.value = true
+                    backendTestStatus.value = "Checking secure connection…"
+                    ChatApi.checkConnection(url, token) { result ->
+                        runOnUiThread {
+                            backendTesting.value = false
+                            backendTestStatus.value = result.getOrElse { it.message ?: "Connection test failed." }
+                        }
+                    }
+                },
                 onSaveBackendConfig = { url, token ->
                     val saveResult = runCatching {
                         if (token.isNotBlank()) LocalConversationStore.saveClientToken(this, token)
