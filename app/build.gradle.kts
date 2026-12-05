@@ -12,8 +12,8 @@ android {
         applicationId = "com.jarvis.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
         val apiBaseUrl = providers.gradleProperty("JARVIS_API_BASE_URL").orElse("").get()
         buildConfigField("String", "JARVIS_API_BASE_URL", "\"$apiBaseUrl\"")
     }
