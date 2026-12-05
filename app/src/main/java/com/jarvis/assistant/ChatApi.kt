@@ -35,7 +35,7 @@ object ChatApi {
                     requestMethod = "POST"
                     instanceFollowRedirects = false
                     connectTimeout = 15_000
-                    readTimeout = 30_000
+                    readTimeout = 70_000
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                     setRequestProperty("Accept", "application/json")
