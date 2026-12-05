@@ -1,0 +1,19 @@
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+local.properties
+
+# Generated dependencies and build outputs
+.gradle/
+**/build/
+**/node_modules/
+*.apk
+*.aab
+
+# Signing material
+*.jks
+*.keystore
