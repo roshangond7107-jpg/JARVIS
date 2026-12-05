@@ -138,6 +138,21 @@ export function createJarvisServer({
         configured: Boolean(env.OPENAI_API_KEY && hasStrongClientToken(env.JARVIS_CLIENT_TOKEN))
       });
     }
+    if (req.method === "GET" && req.url === "/health/auth") {
+      if (!hasStrongClientToken(env.JARVIS_CLIENT_TOKEN)) {
+        return json(res, 503, { error: "Server authentication is not configured." });
+      }
+      const authorization = req.headers.authorization ?? "";
+      const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!safeTokenEqual(env.JARVIS_CLIENT_TOKEN, suppliedToken)) {
+        return json(res, 401, { error: "Unauthorized." });
+      }
+      const configured = Boolean(env.OPENAI_API_KEY);
+      if (!configured) {
+        return json(res, 503, { error: "The AI provider is not configured." });
+      }
+      return json(res, 200, { ok: true, service: "jarvis-backend", configured: true });
+    }
     if (req.method !== "POST" || req.url !== "/chat") {
       return json(res, 404, { error: "Not found." });
     }
