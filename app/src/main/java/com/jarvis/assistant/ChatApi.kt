@@ -7,8 +7,8 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
 
 /**
- * Small backend adapter. The app sends only the user's message to a trusted
- * HTTPS endpoint; provider credentials must live on that server, never in the APK.
+ * Small backend adapter. The app sends the current message and bounded recent history
+ * to a trusted HTTPS endpoint; provider credentials must live on that server, never in the APK.
  *
  * Contract: POST {baseUrl}/chat with the latest message, recent role-tagged history, and web-search preference.
  * Backends may use "messages" for context; "message" remains for compatibility.
