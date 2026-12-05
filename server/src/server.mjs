@@ -280,14 +280,14 @@ export function createJarvisServer({
             if (upstream.status === 429) throw new Error("The cloud AI provider is rate-limiting requests.");
             throw new Error("The cloud AI provider could not complete this request.");
           }
-          return json(res, 200, { reply: extractResponse(data), provider: "cloud", intent: brainPlan.intent });
+          return json(res, 200, { reply: extractResponse(data), provider: "cloud", intent: brainPlan.intent, skill: brainPlan.skill.id });
         } catch (cloudError) {
           if (!ollamaConfigured) throw cloudError;
-          return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true, intent: brainPlan.intent });
+          return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true, intent: brainPlan.intent, skill: brainPlan.skill.id });
         }
       }
       if (ollamaConfigured) {
-        return json(res, 200, { reply: await callOllama(), provider: "local", fallback: false, intent: brainPlan.intent });
+        return json(res, 200, { reply: await callOllama(), provider: "local", fallback: false, intent: brainPlan.intent, skill: brainPlan.skill.id });
       }
       return json(res, 503, { error: "No AI provider is configured on this server." });
     } catch (error) {
