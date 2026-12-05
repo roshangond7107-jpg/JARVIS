@@ -66,7 +66,8 @@ class MainActivity : ComponentActivity() {
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
                 onMicClick = ::requestVoiceInput,
-                onSpeakClick = ::speakReply
+                onSpeakClick = ::speakReply,
+                onClearHistory = ::clearConversation
             )
         }
     }
@@ -109,6 +110,15 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    private fun clearConversation() {
+        if (sending.value) return
+        conversation.clear()
+        transcript.value = ""
+        assistantReply.value = "Ready when you are."
+        getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+            .remove("conversation_v1").apply()
+    }
+
     private fun persistConversation() {
         val history = JSONArray()
         conversation.takeLast(100).forEach { message ->
