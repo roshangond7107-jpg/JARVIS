@@ -2,11 +2,11 @@
 
 A standalone Android voice assistant with a minimal, mature interface. The app is independent of ORACLE; a versioned integration can be added later without modifying the ORACLE repository.
 
-## Current milestone (v0.3.6)
+## Current milestone (v0.3.7)
 
 The app provides a native Android assistant screen, user-initiated speech recognition, Android text-to-speech playback, and an authenticated HTTPS chat-backend adapter. The chat screen supports multi-line messages, local conversation history, optional web search, automatic voice replies, and locally remembered preferences. BACKEND settings accept a trusted HTTPS server URL and access token; the token is encrypted with Android Keystore.
 
-**A live AI backend is not deployed yet.** A Node.js backend foundation is included under `server/`, with `/health` and authenticated `/chat` endpoints, input validation, bounded request sizes, basic per-process rate limiting, and optional Responses API web search. Configure provider credentials as server-side secrets only. See [server setup](server/README.md). The app requires HTTPS for its backend connection.
+**A live AI backend is not deployed yet.** A Node.js backend foundation is included under `server/`, with `/health`, authenticated `/health/auth`, and authenticated `/chat` endpoints, input validation, bounded request sizes, basic per-process rate limiting, and optional Responses API web search. Configure provider credentials as server-side secrets only. See [server setup](server/README.md). The app requires HTTPS for its backend connection.
 
 **Always-on wake-word detection is not implemented yet.** It will be added as a separate milestone with on-device detection, explicit opt-in, an ongoing microphone foreground-service notification, and clear pause/stop controls. The app does not secretly record or claim to listen continuously.
 
@@ -19,7 +19,7 @@ The app provides a native Android assistant screen, user-initiated speech recogn
 
 ## Backend contract
 
-Configure the backend in the app using BACKEND at the bottom of the home screen. The base URL must use HTTPS and the access token must match `JARVIS_CLIENT_TOKEN` on the server. The older Gradle property remains available as a default URL:
+Configure the backend in the app using BACKEND at the bottom of the home screen. Use **Test connection** to verify the HTTPS endpoint, access token, and server-side AI-provider configuration before saving. The base URL must use HTTPS and the access token must match `JARVIS_CLIENT_TOKEN` on the server. The older Gradle property remains available as a default URL:
 
 ```bash
 gradle -PJARVIS_API_BASE_URL=https://your-trusted-server.example :app:assembleDebug
