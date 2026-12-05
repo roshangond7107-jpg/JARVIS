@@ -177,11 +177,15 @@ class MainActivity : ComponentActivity() {
     }
     private fun clearConversation() {
         if (sending.value) return
-        conversation.clear()
-        transcript.value = ""
-        assistantReply.value = "Ready when you are."
         runCatching { LocalConversationStore.clear(this) }
-            .onFailure { assistantReply.value = "Could not clear saved history: ${it.message ?: "storage error"}" }
+            .onSuccess {
+                conversation.clear()
+                transcript.value = ""
+                assistantReply.value = "Ready when you are."
+            }
+            .onFailure {
+                assistantReply.value = "Could not clear saved history: " + (it.message ?: "storage error")
+            }
     }
 
     private fun persistConversation() {
