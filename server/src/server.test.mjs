@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { extractResponse, safeTokenEqual, validateChatPayload } from "./server.mjs";
+import { createJarvisServer, extractResponse, safeTokenEqual, validateChatPayload } from "./server.mjs";
 
 test("compares bearer tokens without accepting different values", () => {
   assert.equal(safeTokenEqual("secret", "secret"), true);
@@ -59,4 +59,101 @@ test("extracts assistant text and unique web citations", () => {
 
 test("rejects a provider response without assistant text", () => {
   assert.throws(() => extractResponse({ output: [] }));
+});
+
+
+async function withServer(options, run) {
+  const server = createJarvisServer(options);
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  try {
+    await run(`http://127.0.0.1:${address.port}`);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+test("health endpoint reports configuration without exposing secrets", async () => {
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret" }
+  }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/health`);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(body, { ok: true, service: "jarvis-backend", configured: true });
+    assert.equal(JSON.stringify(body).includes("secret"), false);
+  });
+});
+
+test("chat endpoint rejects missing bearer token before calling provider", async () => {
+  let providerCalled = false;
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret" },
+    fetchImpl: async () => { providerCalled = true; throw new Error("must not call"); }
+  }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: "Hello" })
+    });
+    assert.equal(response.status, 401);
+    assert.equal(providerCalled, false);
+  });
+});
+
+test("authenticated chat forwards web-search preference and returns citations", async () => {
+  let providerRequest;
+  await withServer({
+    env: {
+      OPENAI_API_KEY: "provider-secret",
+      JARVIS_CLIENT_TOKEN: "client-secret",
+      JARVIS_MODEL: "test-model"
+    },
+    fetchImpl: async (url, init) => {
+      providerRequest = { url, init, body: JSON.parse(init.body) };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          output: [{
+            type: "message",
+            role: "assistant",
+            content: [{
+              type: "output_text",
+              text: "A sourced answer.",
+              annotations: [{
+                type: "url_citation",
+                title: "Example source",
+                url: "https://example.com/source"
+              }]
+            }]
+          }]
+        })
+      };
+    }
+  }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer client-secret"
+      },
+      body: JSON.stringify({
+        message: "Find current information",
+        messages: [{ role: "user", content: "Find current information" }],
+        webSearch: true
+      })
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.match(body.reply, /A sourced answer/);
+    assert.match(body.reply, /https:\\/\\/example\\.com\\/source/);
+    assert.equal(providerRequest.url, "https://api.openai.com/v1/responses");
+    assert.equal(providerRequest.init.headers.Authorization, "Bearer provider-secret");
+    assert.deepEqual(providerRequest.body.tools, [{ type: "web_search" }]);
+    assert.deepEqual(providerRequest.body.input, [{ role: "user", content: "Find current information" }]);
+  });
 });
