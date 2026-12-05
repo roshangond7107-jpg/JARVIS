@@ -7,6 +7,9 @@ const MAX_TEXT_LENGTH = 8_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 20;
 
+function hasOllama(env) { return typeof env.OLLAMA_MODEL === "string" && env.OLLAMA_MODEL.trim().length > 0; }
+function hasAnyProvider(env) { return Boolean(env.OPENAI_API_KEY) || hasOllama(env); }
+
 function hasStrongClientToken(token) {
   return typeof token === "string" && Buffer.byteLength(token, "utf8") >= 32;
 }
@@ -143,7 +146,7 @@ export function createJarvisServer({
       return json(res, 200, {
         ok: true,
         service: "jarvis-backend",
-        configured: Boolean(env.OPENAI_API_KEY && hasStrongClientToken(env.JARVIS_CLIENT_TOKEN))
+        configured: Boolean(hasAnyProvider(env) && hasStrongClientToken(env.JARVIS_CLIENT_TOKEN))
       });
     }
     if (req.method === "GET" && req.url === "/health/auth") {
@@ -159,7 +162,7 @@ export function createJarvisServer({
       if (!safeTokenEqual(env.JARVIS_CLIENT_TOKEN, suppliedToken)) {
         return json(res, 401, { error: "Unauthorized." });
       }
-      const configured = Boolean(env.OPENAI_API_KEY);
+      const configured = hasAnyProvider(env);
       if (!configured) {
         return json(res, 503, { error: "The AI provider is not configured." });
       }
@@ -182,8 +185,8 @@ export function createJarvisServer({
       return json(res, 401, { error: "Unauthorized." });
     }
 
-    if (!env.OPENAI_API_KEY) {
-      return json(res, 503, { error: "The AI provider is not configured on this server." });
+    if (!hasAnyProvider(env)) {
+      return json(res, 503, { error: "No AI provider is configured on this server." });
     }
 
     let payload;
@@ -226,30 +229,64 @@ export function createJarvisServer({
       requestBody.include = ["web_search_call.action.sources"];
     }
 
-    try {
-      const upstream = await fetchImpl("https://api.openai.com/v1/responses", {
+    const ollamaConfigured = hasOllama(env);
+    const ollamaUrl = env.OLLAMA_URL || "http://127.0.0.1:11434/api/chat";
+    const localInstructions = [
+      "You are JARVIS, an intelligent, context-aware assistant.",
+      "Understand Hindi, English, and Hinglish. Match the user's language and selected conversation style.",
+      "Use the supplied conversation history. Be honest about uncertainty.",
+      payload.webSearch
+        ? "Web search is unavailable in this local fallback. Do not claim to have searched the internet or invent citations. Tell the user that online research is temporarily unavailable."
+        : ""
+    ].filter(Boolean).join("\\n\\n");
+
+    async function callOllama() {
+      const upstream = await fetchImpl(ollamaUrl, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${env.OPENAI_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(requestBody),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: env.OLLAMA_MODEL,
+          messages: [{ role: "system", content: localInstructions }, ...payload.messages],
+          stream: false
+        }),
         signal: AbortSignal.timeout(60_000)
       });
       const data = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        const status = upstream.status === 429 ? 429 : 502;
-        return json(res, status, {
-          error: status === 429
-            ? "The AI provider is rate-limiting requests. Please retry shortly."
-            : "The AI provider could not complete this request."
-        });
+      if (!upstream.ok) throw new Error("Local AI service returned an error.");
+      const reply = data?.message?.content;
+      if (typeof reply !== "string" || !reply.trim()) throw new Error("Local AI service returned no text.");
+      return reply.trim();
+    }
+
+    try {
+      if (env.OPENAI_API_KEY) {
+        try {
+          const upstream = await fetchImpl("https://api.openai.com/v1/responses", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify(requestBody),
+            signal: AbortSignal.timeout(60_000)
+          });
+          const data = await upstream.json().catch(() => ({}));
+          if (!upstream.ok) {
+            if (upstream.status === 429) throw new Error("The cloud AI provider is rate-limiting requests.");
+            throw new Error("The cloud AI provider could not complete this request.");
+          }
+          return json(res, 200, { reply: extractResponse(data), provider: "cloud" });
+        } catch (cloudError) {
+          if (!ollamaConfigured) throw cloudError;
+          return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true });
+        }
       }
-      return json(res, 200, { reply: extractResponse(data) });
+      if (ollamaConfigured) {
+        return json(res, 200, { reply: await callOllama(), provider: "local", fallback: false });
+      }
+      return json(res, 503, { error: "No AI provider is configured on this server." });
     } catch (error) {
       const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+      const message = error instanceof Error ? error.message : "AI providers are temporarily unavailable.";
       return json(res, timedOut ? 504 : 502, {
-        error: timedOut ? "The AI provider request timed out." : "The AI provider is temporarily unreachable."
+        error: timedOut ? "The AI provider request timed out." : message
       });
     }
   });
