@@ -245,6 +245,7 @@ fun JarvisHome(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("Independent Android assistant · Early build", color = Color(0xFF56687C), fontSize = 10.sp)
+                }
             }
             if (showClearDialog) {
                 AlertDialog(
