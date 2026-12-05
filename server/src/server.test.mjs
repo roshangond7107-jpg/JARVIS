@@ -150,7 +150,7 @@ test("authenticated chat forwards web-search preference and returns citations", 
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.match(body.reply, /A sourced answer/);
-    assert.match(body.reply, /https:\\/\\/example\\.com\\/source/);
+    assert.ok(body.reply.includes("https://example.com/source"));
     assert.equal(providerRequest.url, "https://api.openai.com/v1/responses");
     assert.equal(providerRequest.init.headers.Authorization, "Bearer provider-secret");
     assert.deepEqual(providerRequest.body.tools, [{ type: "web_search" }]);
