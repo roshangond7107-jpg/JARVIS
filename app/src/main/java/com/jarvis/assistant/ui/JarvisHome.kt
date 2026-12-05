@@ -70,6 +70,7 @@ fun JarvisHome(
     appVersion: String,
     transcript: String,
     reply: String,
+    brainStatus: String,
     listening: Boolean,
     sending: Boolean,
     speaking: Boolean,
@@ -137,6 +138,14 @@ fun JarvisHome(
                 }
 
                 Text(if (listening) "LISTENING" else if (sending) "PROCESSING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    brainStatus,
+                    color = if (brainStatus == "UNAVAILABLE" || brainStatus == "NOT CONNECTED") Muted else Cyan,
+                    fontSize = 8.sp,
+                    letterSpacing = 1.1.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
