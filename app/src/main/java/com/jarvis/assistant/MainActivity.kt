@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
     private val autoSpeakEnabled = mutableStateOf(false)
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
+    private var pendingSpeech: String? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -57,7 +58,13 @@ class MainActivity : ComponentActivity() {
         autoSpeakEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("auto_speak_v1", false)
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (ttsReady) textToSpeech?.language = Locale.getDefault()
+            if (ttsReady) {
+                textToSpeech?.language = Locale.getDefault()
+                pendingSpeech?.let { queued ->
+                    pendingSpeech = null
+                    if (autoSpeakEnabled.value) speakText(queued)
+                }
+            }
         }
         setContent {
             JarvisHome(
@@ -172,7 +179,7 @@ class MainActivity : ComponentActivity() {
         if (ttsReady && engine != null) {
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
         } else {
-            assistantReply.value = "Speech output is still initializing. Try again in a moment."
+            pendingSpeech = text
         }
     }
 
