@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createJarvisServer, extractResponse, safeTokenEqual, validateChatPayload } from "./server.mjs";
+import { createJarvisServer, extractResponse, extractResponseDetails, safeTokenEqual, validateChatPayload } from "./server.mjs";
 import { getSkillForIntent, SKILLS } from "./skills.mjs";
 
 test("compares bearer tokens without accepting different values", () => {
@@ -60,6 +60,27 @@ test("extracts assistant text and unique web citations", () => {
   });
   assert.match(reply, /A current answer\./);
   assert.equal((reply.match(/https:\/\/example\.com\/a/g) ?? []).length, 1);
+});
+
+test("returns deduplicated HTTPS citations as structured research sources", () => {
+  const result = extractResponseDetails({
+    output: [{
+      type: "message",
+      role: "assistant",
+      content: [{
+        type: "output_text",
+        text: "Verified answer.",
+        annotations: [
+          { type: "url_citation", title: "Source A", url: "https://example.com/a" },
+          { type: "url_citation", title: "Duplicate", url: "https://example.com/a" },
+          { type: "url_citation", title: "Unsafe", url: "http://example.com/insecure" },
+          { type: "url_citation", title: "Invalid", url: "javascript:alert(1)" }
+        ]
+      }]
+    }]
+  });
+  assert.equal(result.reply, "Verified answer.");
+  assert.deepEqual(result.sources, [{ title: "Source A", url: "https://example.com/a" }]);
 });
 
 test("rejects a provider response without assistant text", () => {
