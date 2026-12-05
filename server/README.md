@@ -4,7 +4,8 @@ This is a small Node.js 20+ backend for the Android app. It keeps the model-prov
 
 ## Endpoints
 
-- `GET /health` — returns service status and whether required environment variables are present.
+- `GET /health` — public, non-secret service status.
+- `GET /health/auth` — requires the app bearer token and confirms AI-provider configuration before returning success.
 - `POST /chat` — accepts the Android app's role-tagged conversation payload and returns `{"reply":"..."}`.
 
 When `webSearch` is true, the server enables the Responses API `web_search` tool and appends available URL citations to the reply. Search is not enabled when the toggle is off.
@@ -46,7 +47,8 @@ Configure the environment variables in the hosting platform and expose the confi
 2. Configure `OPENAI_API_KEY` and `JARVIS_CLIENT_TOKEN` as server-side secrets.
 3. Open JARVIS → BACKEND.
 4. Enter the HTTPS base URL and the same client token.
-5. Save, then send a test message.
+5. Select **Test connection** in BACKEND settings. A successful result confirms the token and provider configuration.
+6. Save, then send a test message.
 
 The Android app encrypts the saved client token with Android Keystore. The token is still a client-held credential; it is not a substitute for server-side abuse controls.
 
