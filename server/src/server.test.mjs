@@ -309,3 +309,15 @@ test("local Ollama health is reported as configured and receives language/style 
     assert.match(requestBody.messages[0].content, /Teach step by step/);
   });
 });
+
+
+test("Core Brain classifies intent and creates safe execution plans", async () => {
+  const { classifyIntent, createBrainPlan } = await import("./brain.mjs");
+  assert.equal(classifyIntent({ message: "Explain photosynthesis", webSearch: false, conversationMode: "NORMAL" }), "explain");
+  assert.equal(classifyIntent({ message: "Hello", webSearch: true, conversationMode: "NORMAL" }), "research");
+  assert.equal(classifyIntent({ message: "Open app settings", webSearch: false, conversationMode: "NORMAL" }), "device_action");
+  const plan = createBrainPlan({ message: "Set an alarm", webSearch: false, conversationMode: "NORMAL" });
+  assert.equal(plan.intent, "device_action");
+  assert.match(plan.instructions, /explicit user confirmation/);
+  assert.match(plan.instructions, /Do not claim an action/);
+});
