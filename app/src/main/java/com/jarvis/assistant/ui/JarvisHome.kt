@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -86,8 +87,10 @@ fun JarvisHome(
         onSurface = Color(0xFFEAF4FA)
     )) {
         Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp),
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val compactLayout = maxHeight < 700.dp
+                Column(
+                modifier = Modifier.fillMaxSize().padding(horizontal = if (compactLayout) 16.dp else 24.dp, vertical = if (compactLayout) 12.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -115,14 +118,14 @@ fun JarvisHome(
                 Spacer(Modifier.height(12.dp))
                 if (messages.isEmpty()) {
                     Spacer(Modifier.weight(1f))
-                    HolographicCore(active = listening || sending)
-                    Spacer(Modifier.height(22.dp))
+                    HolographicCore(active = listening || sending, diameter = if (compactLayout) 156.dp else 218.dp)
+                    Spacer(Modifier.height(if (compactLayout) 12.dp else 22.dp))
                     Text("PERSONAL INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.5.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text(if (sending) "Processing." else "At your service.", color = Color(0xFFEAF4FA), fontSize = 23.sp, fontWeight = FontWeight.Light)
+                    Text(if (sending) "Processing." else "At your service.", color = Color(0xFFEAF4FA), fontSize = if (compactLayout) 20.sp else 23.sp, fontWeight = FontWeight.Light)
                     Spacer(Modifier.height(7.dp))
                     Text(reply, color = Color(0xFF8293A8), fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(if (compactLayout) 9.dp else 14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Surface(onClick = { onSend("Research the latest developments in artificial intelligence") }, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
                             Text("RESEARCH", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -168,7 +171,7 @@ fun JarvisHome(
                 }
 
                 Column(
-                    modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(16.dp)
+                    modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(if (compactLayout) 12.dp else 16.dp)
                 ) {
                     BasicTextField(
                         value = transcript,
@@ -186,7 +189,7 @@ fun JarvisHome(
                             }
                         }
                     )
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(if (compactLayout) 10.dp else 16.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -268,7 +271,7 @@ fun JarvisHome(
 
 
 @Composable
-private fun HolographicCore(active: Boolean) {
+private fun HolographicCore(active: Boolean, diameter: androidx.compose.ui.unit.Dp) {
     val transition = rememberInfiniteTransition(label = "jarvis-core")
     val rotation by transition.animateFloat(
         initialValue = 0f,
@@ -285,7 +288,7 @@ private fun HolographicCore(active: Boolean) {
         animationSpec = infiniteRepeatable(tween(if (active) 850 else 2200), RepeatMode.Reverse),
         label = "core-pulse"
     )
-    Canvas(Modifier.size(218.dp)) {
+    Canvas(Modifier.size(diameter)) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension / 2f
         drawCircle(
