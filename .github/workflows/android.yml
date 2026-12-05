@@ -33,6 +33,13 @@ jobs:
             platform-tools
             platforms;android-35
             build-tools;35.0.0
+      # Keep the debug signing certificate stable across ephemeral CI runners
+      # so users can install newer debug APKs over an existing JARVIS build.
+      - name: Cache debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: jarvis-debug-keystore-v1
       - name: Assemble debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Upload debug APK
