@@ -2,9 +2,9 @@
 
 A standalone Android voice assistant with a minimal, mature interface. The app is independent of ORACLE; a versioned integration can be added later without modifying the ORACLE repository.
 
-## Current milestone (v0.3.2)
+## Current milestone (v0.3.3)
 
-The app provides a native Android assistant screen, user-initiated speech recognition, Android text-to-speech playback, and a configurable HTTPS chat-backend adapter. The chat screen keeps the latest exchange in view, supports multi-line messages, clears the composer after submission, lets users clear locally saved conversation history after confirmation, and includes an optional Web Search request switch and a persistent automatic voice-reply setting using Android TextToSpeech. When no backend URL is configured, JARVIS clearly reports that setup is still needed rather than pretending placeholder text is an AI answer.
+The app provides a native Android assistant screen, user-initiated speech recognition, Android text-to-speech playback, and a configurable HTTPS chat-backend adapter. The chat screen keeps the latest exchange in view, supports multi-line messages, clears the composer after submission, lets users clear locally saved conversation history after confirmation, and includes an optional Web Search request switch a persistent automatic voice-reply setting using Android TextToSpeech, and a locally remembered Web Search preference. When no backend URL is configured, JARVIS clearly reports that setup is still needed rather than pretending placeholder text is an AI answer.
 
 **A live AI backend is not deployed or configured yet.** The app expects a trusted server endpoint; provider credentials must stay on that server and must never be embedded in the APK.
 
