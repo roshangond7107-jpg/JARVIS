@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -26,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -96,7 +99,14 @@ fun JarvisHome(
                     Text(reply, color = Color(0xFFD8E4ED), fontSize = 15.sp, lineHeight = 23.sp)
                     Spacer(Modifier.weight(1f))
                 } else {
+                    val chatListState = rememberLazyListState()
+                    LaunchedEffect(messages.size, messages.lastOrNull()?.text) {
+                        if (messages.isNotEmpty()) {
+                            chatListState.animateScrollToItem(messages.lastIndex)
+                        }
+                    }
                     LazyColumn(
+                        state = chatListState,
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(vertical = 12.dp)
@@ -129,9 +139,10 @@ fun JarvisHome(
                     BasicTextField(
                         value = transcript,
                         onValueChange = onTextChanged,
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = TextStyle(color = Color(0xFFEAF4FA), fontSize = 15.sp),
-                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 24.dp, max = 112.dp),
+                        textStyle = TextStyle(color = Color(0xFFEAF4FA), fontSize = 15.sp, lineHeight = 22.sp),
+                        singleLine = false,
+                        maxLines = 4,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                         keyboardActions = KeyboardActions(onSend = { if (!sending) onSend(transcript) }),
                         decorationBox = { inner ->
