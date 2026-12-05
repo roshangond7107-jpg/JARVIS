@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity() {
         conversation.add(ChatMessage(fromUser = true, text = cleanMessage))
         transcript.value = ""
         persistConversation()
+        val recentContext = conversation.dropLast(1).takeLast(20)
         if (BuildConfig.JARVIS_API_BASE_URL.isBlank()) {
             val message = "Chat backend isn't configured yet. Add JARVIS_API_BASE_URL to the build settings to connect your secure server."
             assistantReply.value = message
@@ -117,7 +118,12 @@ class MainActivity : ComponentActivity() {
         conversation.add(ChatMessage(fromUser = false, text = "JARVIS is thinking…"))
         persistConversation()
         val useWebSearch = webSearchEnabled.value
-        ChatApi.send(BuildConfig.JARVIS_API_BASE_URL, cleanMessage, useWebSearch) { result ->
+        ChatApi.send(
+            baseUrl = BuildConfig.JARVIS_API_BASE_URL,
+            message = cleanMessage,
+            webSearch = useWebSearch,
+            history = recentContext
+        ) { result ->
             runOnUiThread {
                 sending.value = false
                 val reply = result.getOrElse { error ->
