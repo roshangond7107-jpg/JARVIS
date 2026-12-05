@@ -2,6 +2,13 @@ package com.jarvis.assistant.ui
 
 import com.jarvis.assistant.ChatMessage
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +45,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -84,7 +93,7 @@ fun JarvisHome(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("JARVIS", color = Color(0xFFEAF4FA), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
+                    Text("J.A.R.V.I.S.", color = Color(0xFFEAF4FA), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (messages.isNotEmpty() && !sending) {
                             Text(
@@ -96,7 +105,7 @@ fun JarvisHome(
                                 letterSpacing = 1.2.sp
                             )
                         }
-                        Text("PERSONAL AI", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                        Text("INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 1.6.sp)
                     }
                 }
 
@@ -104,22 +113,22 @@ fun JarvisHome(
                 Spacer(Modifier.height(12.dp))
                 if (messages.isEmpty()) {
                     Spacer(Modifier.weight(1f))
-                    Box(
-                        modifier = Modifier.size(196.dp).background(
-                            brush = Brush.radialGradient(listOf(Color(0x4436CDEB), Color(0x1436CDEB), Color.Transparent)),
-                            shape = CircleShape
-                        ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier.size(112.dp).background(
-                                brush = Brush.radialGradient(listOf(Color(0xFFB7F5FF), Color(0xFF3BAFC9), Color(0xFF153B55))),
-                                shape = CircleShape
-                            )
-                        )
+                    HolographicCore(active = listening || sending)
+                    Spacer(Modifier.height(22.dp))
+                    Text("PERSONAL INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.5.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(if (sending) "Processing." else "At your service.", color = Color(0xFFEAF4FA), fontSize = 23.sp, fontWeight = FontWeight.Light)
+                    Spacer(Modifier.height(7.dp))
+                    Text(reply, color = Color(0xFF8293A8), fontSize = 12.sp, lineHeight = 19.sp)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Surface(onClick = { onSend("Research the latest developments in artificial intelligence") }, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
+                            Text("RESEARCH", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Surface(onClick = { onSend("Explain a complex topic in simple terms") }, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
+                            Text("EXPLAIN", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
-                    Spacer(Modifier.height(28.dp))
-                    Text(reply, color = Color(0xFFD8E4ED), fontSize = 15.sp, lineHeight = 23.sp)
                     Spacer(Modifier.weight(1f))
                 } else {
                     val chatListState = rememberLazyListState()
@@ -250,5 +259,81 @@ fun JarvisHome(
                 )
             }
         }
+    }
+}
+
+
+@Composable
+private fun HolographicCore(active: Boolean) {
+    val transition = rememberInfiniteTransition(label = "jarvis-core")
+    val rotation by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (active) 4200 else 11000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ring-rotation"
+    )
+    val pulse by transition.animateFloat(
+        initialValue = 0.94f,
+        targetValue = if (active) 1.08f else 1.025f,
+        animationSpec = infiniteRepeatable(tween(if (active) 850 else 2200), RepeatMode.Reverse),
+        label = "core-pulse"
+    )
+    Canvas(Modifier.size(218.dp)) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension / 2f
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x5538D9F4), Color(0x1A24A5C7), Color.Transparent),
+                center = center,
+                radius = radius
+            ),
+            radius = radius,
+            center = center
+        )
+        drawCircle(Color(0x3354DDF3), radius * 0.82f, center, style = Stroke(1.2.dp.toPx()))
+        drawCircle(Color(0x6654DDF3), radius * 0.68f, center, style = Stroke(1.dp.toPx()))
+        drawCircle(Color(0xAA5EDDF2), radius * 0.52f, center, style = Stroke(1.4.dp.toPx()))
+        drawArc(
+            color = Color(0xFF8AF2FF),
+            startAngle = rotation,
+            sweepAngle = 92f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius * 0.82f, center.y - radius * 0.82f),
+            size = androidx.compose.ui.geometry.Size(radius * 1.64f, radius * 1.64f),
+            style = Stroke(2.2.dp.toPx())
+        )
+        drawArc(
+            color = Color(0x8874DFF2),
+            startAngle = rotation * -0.7f,
+            sweepAngle = 138f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius * 0.68f, center.y - radius * 0.68f),
+            size = androidx.compose.ui.geometry.Size(radius * 1.36f, radius * 1.36f),
+            style = Stroke(1.5.dp.toPx())
+        )
+        for (i in 0 until 48) {
+            val angle = Math.toRadians((i * 7.5 + rotation).toDouble())
+            val inner = radius * 0.88f
+            val outer = if (i % 4 == 0) radius * 0.98f else radius * 0.925f
+            drawLine(
+                color = Color(0x8879E7F6),
+                start = Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner),
+                end = Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer),
+                strokeWidth = if (i % 4 == 0) 1.5.dp.toPx() else 0.7.dp.toPx()
+            )
+        }
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFE8FFFF), Color(0xFF72E9F7), Color(0xFF1C718F), Color(0xFF0B263D)),
+                center = center,
+                radius = radius * 0.48f * pulse
+            ),
+            radius = radius * 0.43f * pulse,
+            center = center
+        )
+        drawCircle(Color(0xFFBDFBFF), radius * 0.11f * pulse, center, style = Stroke(1.3.dp.toPx()))
     }
 }
