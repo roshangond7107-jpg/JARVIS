@@ -98,4 +98,54 @@ object ChatApi {
             onResult(result)
         }
     }
+
+    fun checkConnection(
+        baseUrl: String,
+        bearerToken: String,
+        onResult: (Result<String>) -> Unit
+    ) {
+        executor.execute {
+            val result = runCatching {
+                val parsed = java.net.URI(baseUrl.trim())
+                require(parsed.scheme.equals("https", ignoreCase = true) &&
+                    !parsed.host.isNullOrBlank() && parsed.userInfo == null &&
+                    parsed.query == null && parsed.fragment == null) {
+                    "Enter a valid HTTPS server URL without credentials, query, or fragment."
+                }
+                require(bearerToken.isNotBlank()) { "Enter the backend access token to test the connection." }
+                val endpoint = baseUrl.trim().trimEnd('/') + "/health/auth"
+                val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    instanceFollowRedirects = false
+                    connectTimeout = 12_000
+                    readTimeout = 12_000
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Authorization", "Bearer $bearerToken")
+                }
+                try {
+                    val status = connection.responseCode
+                    val body = (if (status in 200..299) connection.inputStream else connection.errorStream)
+                        ?.bufferedReader(StandardCharsets.UTF_8)?.use { it.readText().take(8_192) }.orEmpty()
+                    if (status !in 200..299) {
+                        error(when (status) {
+                            401, 403 -> "The server rejected this access token."
+                            404 -> "Connection test endpoint not found. Update the JARVIS backend."
+                            429 -> "Too many connection attempts. Wait and retry."
+                            503 -> "The server is reachable, but its AI provider is not configured."
+                            in 500..599 -> "The backend is temporarily unavailable (HTTP $status)."
+                            else -> "Backend returned HTTP $status."
+                        })
+                    }
+                    val json = JSONObject(body)
+                    check(json.optBoolean("ok") && json.optBoolean("configured")) {
+                        "The server responded, but its AI provider is not configured."
+                    }
+                    "Secure connection verified. JARVIS backend and AI provider are configured."
+                } finally {
+                    connection.disconnect()
+                }
+            }
+            onResult(result)
+        }
+    }
 }
