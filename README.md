@@ -64,3 +64,10 @@ Voice input currently starts only after the user taps the microphone and grants 
 3. Hybrid cloud/local AI provider routing is implemented in the backend; deployment and live provider configuration remain user setup steps.
 4. On-device wake word and foreground service.
 5. Local memory, approved actions, and optional ORACLE bridge.
+
+
+## JARVIS Core Brain
+
+JARVIS now has a provider-independent Core Brain module in `server/src/brain.mjs`. It classifies incoming requests into conversation, research, explanation, planning, or device-action intent and creates a response/execution plan before a cloud or local model is called. The plan carries context-use rules, honest capability reporting, privacy constraints, and confirmation requirements for consequential device actions. This is JARVIS-owned orchestration logic; it is not a claim that the app contains a human-level model or that device actions are already connected.
+
+The Core Brain is designed to grow through versioned skills and memory services. Cloud models and Ollama are optional language engines behind it. If no provider is configured, the app still needs a connected backend and model to generate open-ended natural-language answers; the intent planner itself is not a substitute for a language model.
