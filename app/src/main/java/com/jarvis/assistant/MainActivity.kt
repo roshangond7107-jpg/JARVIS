@@ -260,7 +260,16 @@ class MainActivity : ComponentActivity() {
     private fun launchSpeechRecognition() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, when (languageMode.value) {
+                "HINDI", "HINGLISH" -> "hi-IN"
+                "ENGLISH" -> "en-IN"
+                else -> Locale.getDefault().toLanguageTag()
+            })
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, when (languageMode.value) {
+                "HINDI", "HINGLISH" -> "hi-IN"
+                "ENGLISH" -> "en-IN"
+                else -> Locale.getDefault().toLanguageTag()
+            })
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to JARVIS")
         }
         try {
