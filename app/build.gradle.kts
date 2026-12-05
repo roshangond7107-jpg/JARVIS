@@ -12,8 +12,8 @@ android {
         applicationId = "com.jarvis.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.3.4"
+        versionCode = 11
+        versionName = "0.3.5"
         val apiBaseUrl = providers.gradleProperty("JARVIS_API_BASE_URL").orElse("").get().trim()
         require(apiBaseUrl.isEmpty() || apiBaseUrl.startsWith("https://")) {
             "JARVIS_API_BASE_URL must use HTTPS."
