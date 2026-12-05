@@ -78,7 +78,7 @@ async function withServer(options, run) {
 
 test("health endpoint reports configuration without exposing secrets", async () => {
   await withServer({
-    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret" }
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret-0123456789abcdef0123456789abcdef" }
   }, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/health`);
     const body = await response.json();
@@ -91,7 +91,7 @@ test("health endpoint reports configuration without exposing secrets", async () 
 test("chat endpoint rejects missing bearer token before calling provider", async () => {
   let providerCalled = false;
   await withServer({
-    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret" },
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret-0123456789abcdef0123456789abcdef" },
     fetchImpl: async () => { providerCalled = true; throw new Error("must not call"); }
   }, async (baseUrl) => {
     const response = await fetch(`${baseUrl}/chat`, {
@@ -109,7 +109,7 @@ test("authenticated chat forwards web-search preference and returns citations", 
   await withServer({
     env: {
       OPENAI_API_KEY: "provider-secret",
-      JARVIS_CLIENT_TOKEN: "client-secret",
+      JARVIS_CLIENT_TOKEN: "client-secret-0123456789abcdef0123456789abcdef",
       JARVIS_MODEL: "test-model"
     },
     fetchImpl: async (url, init) => {
@@ -139,7 +139,7 @@ test("authenticated chat forwards web-search preference and returns citations", 
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: "Bearer client-secret"
+        Authorization: "Bearer client-secret-0123456789abcdef0123456789abcdef"
       },
       body: JSON.stringify({
         message: "Find current information",
