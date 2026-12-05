@@ -2,9 +2,9 @@
 
 A standalone Android voice assistant with a minimal, mature interface. The app is independent of ORACLE; a versioned integration can be added later without modifying the ORACLE repository.
 
-## Current milestone (v0.3.7)
+## Current milestone (v0.3.8)
 
-The app provides a native Android assistant screen, user-initiated speech recognition, Android text-to-speech playback, and an authenticated HTTPS chat-backend adapter. The chat screen supports multi-line messages, local conversation history, optional web search, automatic voice replies, and locally remembered preferences. BACKEND settings accept a trusted HTTPS server URL and access token; the token is encrypted with Android Keystore.
+The app provides a native Android assistant screen, user-initiated speech recognition, Android text-to-speech playback, and an authenticated HTTPS chat-backend adapter. Language preferences include AUTO, HINDI, ENGLISH, and HINGLISH; conversation styles include NORMAL, FRIENDLY, PRO, TUTOR, and RESEARCH. The backend receives these preferences and is instructed to match the user's language and style. Version 0.3.8 also fixes automatic Hindi-script selection for spoken replies. The chat screen supports multi-line messages, local conversation history, optional web search, automatic voice replies, and locally remembered preferences. BACKEND settings accept a trusted HTTPS server URL and access token; the token is encrypted with Android Keystore.
 
 **A live AI backend is not deployed yet.** A Node.js backend foundation is included under `server/`, with `/health`, authenticated `/health/auth`, and authenticated `/chat` endpoints, input validation, bounded request sizes, basic per-process rate limiting, and optional Responses API web search. Configure provider credentials as server-side secrets only. See [server setup](server/README.md). The app requires HTTPS for its backend connection.
 
