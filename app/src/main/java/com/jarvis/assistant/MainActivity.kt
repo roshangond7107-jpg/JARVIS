@@ -245,6 +245,20 @@ class MainActivity : ComponentActivity() {
     private fun speakText(text: String) {
         val engine = textToSpeech
         if (ttsReady && engine != null) {
+            val speechLocale = when {
+                languageMode.value == "HINDI" -> Locale.forLanguageTag("hi-IN")
+                languageMode.value == "ENGLISH" -> Locale.forLanguageTag("en-IN")
+                languageMode.value == "HINGLISH" && text.any { it in '\\u0900'..'\\u097F' } ->
+                    Locale.forLanguageTag("hi-IN")
+                languageMode.value == "HINGLISH" -> Locale.forLanguageTag("en-IN")
+                languageMode.value == "AUTO" && text.any { it in '\\u0900'..'\\u097F' } ->
+                    Locale.forLanguageTag("hi-IN")
+                else -> Locale.getDefault()
+            }
+            val availability = engine.setLanguage(speechLocale)
+            if (availability < TextToSpeech.LANG_AVAILABLE) {
+                engine.setLanguage(Locale.getDefault())
+            }
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
         } else {
             pendingSpeech = text
@@ -260,16 +274,17 @@ class MainActivity : ComponentActivity() {
     private fun launchSpeechRecognition() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, when (languageMode.value) {
-                "HINDI", "HINGLISH" -> "hi-IN"
-                "ENGLISH" -> "en-IN"
-                else -> Locale.getDefault().toLanguageTag()
-            })
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, when (languageMode.value) {
-                "HINDI", "HINGLISH" -> "hi-IN"
-                "ENGLISH" -> "en-IN"
-                else -> Locale.getDefault().toLanguageTag()
-            })
+            when (languageMode.value) {
+                "HINDI", "HINGLISH" -> {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+                }
+                "ENGLISH" -> {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+                }
+                // AUTO leaves locale selection to the installed recognition service.
+            }
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to JARVIS")
         }
         try {
