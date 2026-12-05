@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             JarvisHome(
+                appVersion = BuildConfig.VERSION_NAME,
                 transcript = transcript.value,
                 reply = assistantReply.value,
                 listening = listening.value,
