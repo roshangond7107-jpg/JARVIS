@@ -14,7 +14,7 @@ import java.util.concurrent.Executors
  * Backends may use "messages" for context; "message" remains for compatibility.
  */
 data class ChatSource(val title: String, val url: String)
-data class ChatApiResponse(val reply: String, val provider: String, val fallback: Boolean, val intent: String, val skill: String, val sources: List<ChatSource>)
+data class ChatApiResponse(val reply: String, val provider: String, val fallback: Boolean, val intent: String, val skill: String, val skillAvailable: Boolean, val requiresConfirmation: Boolean, val sources: List<ChatSource>)
 
 object ChatApi {
     private val executor = Executors.newSingleThreadExecutor()
@@ -132,6 +132,8 @@ object ChatApi {
                         intent = response.optString("intent", "conversation").take(40),
                         skill = response.optString("skill", response.optString("intent", "conversation"))
                             .take(40).lowercase(),
+                        skillAvailable = response.optBoolean("skillAvailable", true),
+                        requiresConfirmation = response.optBoolean("requiresConfirmation", false),
                         sources = sources
                     )
                 } finally {
