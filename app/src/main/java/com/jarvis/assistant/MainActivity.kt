@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
     private val assistantReply = mutableStateOf("Ready when you are.")
     private val listening = mutableStateOf(false)
     private val sending = mutableStateOf(false)
+    private val speaking = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
     private val autoSpeakEnabled = mutableStateOf(false)
     private val languageMode = mutableStateOf("AUTO")
@@ -71,6 +73,12 @@ class MainActivity : ComponentActivity() {
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) {
+                textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) { runOnUiThread { speaking.value = true } }
+                    override fun onDone(utteranceId: String?) { runOnUiThread { speaking.value = false } }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { runOnUiThread { speaking.value = false } }
+                })
                 textToSpeech?.language = Locale.getDefault()
                 pendingSpeech?.let { queued ->
                     pendingSpeech = null
@@ -86,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 reply = assistantReply.value,
                 listening = listening.value,
                 sending = sending.value,
+                speaking = speaking.value,
                 webSearchEnabled = webSearchEnabled.value,
                 languageMode = languageMode.value,
                 conversationMode = conversationMode.value,
@@ -112,8 +121,9 @@ class MainActivity : ComponentActivity() {
                 messages = conversation,
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
+                onResearchClick = ::startResearch,
                 onMicClick = ::requestVoiceInput,
-                onSpeakClick = ::speakReply,
+                onSpeakClick = { if (speaking.value) stopSpeaking() else speakReply() },
                 onClearHistory = ::clearConversation,
                 backendUrl = backendUrl.value,
                 backendTokenConfigured = backendToken.value.isNotBlank(),
@@ -242,6 +252,22 @@ class MainActivity : ComponentActivity() {
         speakText(assistantReply.value)
     }
 
+    private fun stopSpeaking() {
+        pendingSpeech = null
+        textToSpeech?.stop()
+        speaking.value = false
+    }
+
+    private fun startResearch() {
+        webSearchEnabled.value = true
+        conversationMode.value = "RESEARCH"
+        getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+            .putBoolean("web_search_v1", true)
+            .putString("conversation_mode_v1", "RESEARCH")
+            .apply()
+        sendMessage("Research the latest developments in artificial intelligence. Compare reliable sources, verify key claims, and provide source links.")
+    }
+
     private fun speakText(text: String) {
         val engine = textToSpeech
         if (ttsReady && engine != null) {
@@ -259,6 +285,7 @@ class MainActivity : ComponentActivity() {
             if (availability < TextToSpeech.LANG_AVAILABLE) {
                 engine.setLanguage(Locale.getDefault())
             }
+            speaking.value = true
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
         } else {
             pendingSpeech = text
@@ -298,6 +325,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         textToSpeech?.stop()
+        speaking.value = false
         textToSpeech?.shutdown()
         textToSpeech = null
         super.onDestroy()
