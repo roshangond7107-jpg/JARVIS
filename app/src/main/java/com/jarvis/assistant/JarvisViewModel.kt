@@ -26,14 +26,19 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
     init {
         loadConversation()
         autoSpeakEnabled.value = preferences.getBoolean("auto_speak_v1", false)
+        webSearchEnabled.value = preferences.getBoolean("web_search_v1", false)
         canRetry.value = BuildConfig.JARVIS_API_BASE_URL.isNotBlank() &&
-            conversation.lastOrNull()?.fromUser == true
+            (preferences.getString("retry_message_v1", null) != null ||
+                conversation.lastOrNull()?.fromUser == true)
     }
 
     fun setTranscript(value: String) { transcript.value = value }
     fun setListening(value: Boolean) { listening.value = value }
     fun setStatus(value: String) { assistantReply.value = value }
-    fun toggleWebSearch() { webSearchEnabled.value = !webSearchEnabled.value }
+    fun toggleWebSearch() {
+        webSearchEnabled.value = !webSearchEnabled.value
+        preferences.edit().putBoolean("web_search_v1", webSearchEnabled.value).apply()
+    }
 
     fun toggleAutoSpeak() {
         autoSpeakEnabled.value = !autoSpeakEnabled.value
@@ -45,9 +50,11 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun retryLastMessage() {
         if (sending.value || BuildConfig.JARVIS_API_BASE_URL.isBlank()) return
-        val lastUser = conversation.lastOrNull { it.fromUser } ?: return
+        val retryText = preferences.getString("retry_message_v1", null)
+            ?: conversation.lastOrNull { it.fromUser }?.text
+            ?: return
         if (conversation.lastOrNull()?.fromUser == false) conversation.removeAt(conversation.lastIndex)
-        sendMessageInternal(lastUser.text, appendUser = false)
+        sendMessageInternal(retryText, appendUser = false)
     }
 
     private fun sendMessageInternal(message: String, appendUser: Boolean) {
@@ -116,6 +123,11 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             }
             trimConversation()
             canRetry.value = result.isFailure
+            if (result.isFailure) {
+                preferences.edit().putString("retry_message_v1", cleanMessage).apply()
+            } else {
+                preferences.edit().remove("retry_message_v1").apply()
+            }
             persistConversation()
             if (result.isSuccess && autoSpeakEnabled.value) autoSpeakRequest.value = reply
         }
@@ -129,7 +141,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         transcript.value = ""
         assistantReply.value = "Ready when you are."
         canRetry.value = false
-        preferences.edit().remove("conversation_v1").apply()
+        preferences.edit().remove("conversation_v1").remove("retry_message_v1").apply()
     }
 
     private fun trimConversation() {
