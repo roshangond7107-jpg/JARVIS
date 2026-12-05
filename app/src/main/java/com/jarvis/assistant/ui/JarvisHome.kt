@@ -83,7 +83,10 @@ fun JarvisHome(
     backendUrl: String,
     backendTokenConfigured: Boolean,
     onSaveBackendConfig: (String, String) -> Unit,
-    onClearBackendConfig: () -> Unit
+    onClearBackendConfig: () -> Unit,
+    backendTestStatus: String,
+    backendTesting: Boolean,
+    onTestBackendConnection: (String, String) -> Unit
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
@@ -294,6 +297,14 @@ fun JarvisHome(
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Text("The access token is encrypted on this device using Android Keystore.", color = Muted, fontSize = 11.sp)
+                            TextButton(
+                                enabled = !backendTesting && backendUrlDraft.isNotBlank() &&
+                                    (backendTokenDraft.isNotBlank() || backendTokenConfigured),
+                                onClick = { onTestBackendConnection(backendUrlDraft.trim(), backendTokenDraft.trim()) }
+                            ) { Text(if (backendTesting) "Testing…" else "Test connection", color = Cyan) }
+                            if (backendTestStatus.isNotBlank()) {
+                                Text(backendTestStatus, color = if (backendTestStatus.startsWith("Secure connection")) Cyan else Muted, fontSize = 11.sp)
+                            }
                         }
                     },
                     confirmButton = {
