@@ -34,6 +34,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -77,10 +79,17 @@ fun JarvisHome(
     onSend: (String) -> Unit,
     onMicClick: () -> Unit,
     onSpeakClick: () -> Unit,
-    onClearHistory: () -> Unit
+    onClearHistory: () -> Unit,
+    backendUrl: String,
+    backendTokenConfigured: Boolean,
+    onSaveBackendConfig: (String, String) -> Unit,
+    onClearBackendConfig: () -> Unit
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+    var showBackendDialog by remember { mutableStateOf(false) }
+    var backendUrlDraft by remember { mutableStateOf(backendUrl) }
+    var backendTokenDraft by remember { mutableStateOf("") }
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink,
         surface = Panel,
@@ -250,9 +259,70 @@ fun JarvisHome(
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("J.A.R.V.I.S.  ·  v$appVersion", color = Color(0xFF56687C), fontSize = 10.sp, letterSpacing = 0.8.sp)
-                    Text("PRIVACY", modifier = Modifier.clickable { showPrivacyDialog = true }.padding(6.dp), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("BACKEND", modifier = Modifier.clickable {
+                            backendUrlDraft = backendUrl
+                            backendTokenDraft = ""
+                            showBackendDialog = true
+                        }.padding(6.dp), color = if (backendTokenConfigured) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                        Text("PRIVACY", modifier = Modifier.clickable { showPrivacyDialog = true }.padding(6.dp), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+                    }
                 }
                 }
+            }
+            if (showBackendDialog) {
+                AlertDialog(
+                    onDismissRequest = { showBackendDialog = false },
+                    title = { Text("Backend connection") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Connect your own trusted HTTPS JARVIS server. Provider keys stay on the server.", color = Muted)
+                            OutlinedTextField(
+                                value = backendUrlDraft,
+                                onValueChange = { backendUrlDraft = it },
+                                label = { Text("HTTPS server URL") },
+                                placeholder = { Text("https://your-server.example") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = backendTokenDraft,
+                                onValueChange = { backendTokenDraft = it },
+                                label = { Text(if (backendTokenConfigured) "Access token (leave blank to keep)" else "Access token") },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("The access token is encrypted on this device using Android Keystore.", color = Muted, fontSize = 11.sp)
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = backendUrlDraft.trim().startsWith("https://") &&
+                                (backendTokenDraft.isNotBlank() || backendTokenConfigured),
+                            onClick = {
+                                onSaveBackendConfig(backendUrlDraft.trim(), backendTokenDraft.trim())
+                                showBackendDialog = false
+                            }
+                        ) { Text("Save", color = Cyan) }
+                    },
+                    dismissButton = {
+                        Row {
+                            if (backendTokenConfigured) {
+                                TextButton(onClick = {
+                                    onClearBackendConfig()
+                                    backendUrlDraft = ""
+                                    backendTokenDraft = ""
+                                    showBackendDialog = false
+                                }) { Text("Remove", color = Muted) }
+                            }
+                            TextButton(onClick = { showBackendDialog = false }) { Text("Cancel", color = Muted) }
+                        }
+                    },
+                    containerColor = Panel,
+                    titleContentColor = Color(0xFFEAF4FA),
+                    textContentColor = Muted
+                )
             }
             if (showPrivacyDialog) {
                 AlertDialog(
