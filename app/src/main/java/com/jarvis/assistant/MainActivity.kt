@@ -79,8 +79,8 @@ class MainActivity : ComponentActivity() {
             assistantReply.value = "That message is too long. Please keep it under 8,000 characters."
             return
         }
-        transcript.value = cleanMessage
         conversation.add(ChatMessage(fromUser = true, text = cleanMessage))
+        transcript.value = ""
         if (BuildConfig.JARVIS_API_BASE_URL.isBlank()) {
             val message = "Chat backend isn't configured yet. Add JARVIS_API_BASE_URL to the build settings to connect your secure server."
             assistantReply.value = message
