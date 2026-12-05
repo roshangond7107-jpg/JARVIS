@@ -82,7 +82,7 @@ export function extractResponseDetails(data) {
         if (parsed.protocol !== "https:") continue;
         const title = typeof annotation.title === "string" && annotation.title.trim()
           ? annotation.title.trim().slice(0, 200) : parsed.hostname;
-        sources.set(parsed.href, { title, url: parsed.href });
+        if (!sources.has(parsed.href)) sources.set(parsed.href, { title, url: parsed.href });
       }
     }
   }
