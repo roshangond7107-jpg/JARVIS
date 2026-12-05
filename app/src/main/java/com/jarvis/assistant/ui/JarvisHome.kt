@@ -63,6 +63,7 @@ private val Muted = Color(0xFF8293A8)
 
 @Composable
 fun JarvisHome(
+    appVersion: String,
     transcript: String,
     reply: String,
     listening: Boolean,
@@ -244,7 +245,7 @@ fun JarvisHome(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Independent Android assistant · Early build", color = Color(0xFF56687C), fontSize = 10.sp)
+                Text("J.A.R.V.I.S.  ·  v$appVersion", color = Color(0xFF56687C), fontSize = 10.sp, letterSpacing = 0.8.sp)
                 }
             }
             if (showClearDialog) {
