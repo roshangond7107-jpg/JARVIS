@@ -13,6 +13,8 @@ import java.util.concurrent.Executors
  * Contract: POST {baseUrl}/chat with the latest message, recent role-tagged history, and web-search preference.
  * Backends may use "messages" for context; "message" remains for compatibility.
  */
+data class ChatApiResponse(val reply: String, val provider: String, val fallback: Boolean, val intent: String)
+
 object ChatApi {
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -34,7 +36,7 @@ object ChatApi {
         conversationMode: String = "NORMAL",
         bearerToken: String,
         history: List<ChatMessage> = emptyList(),
-        onResult: (Result<String>) -> Unit
+        onResult: (Result<ChatApiResponse>) -> Unit
     ) {
         executor.execute {
             val result = runCatching {
@@ -100,9 +102,19 @@ object ChatApi {
                         }
                         error(detail)
                     }
-                    val reply = JSONObject(body).optString("reply").trim()
+                    val response = JSONObject(body)
+                    val reply = response.optString("reply").trim()
                     check(reply.isNotEmpty()) { "The JARVIS server returned an empty reply." }
-                    reply
+                    val provider = response.optString("provider", "unknown").lowercase()
+                    check(provider == "cloud" || provider == "local") {
+                        "The JARVIS server returned an unknown AI provider."
+                    }
+                    ChatApiResponse(
+                        reply = reply,
+                        provider = provider,
+                        fallback = response.optBoolean("fallback", false),
+                        intent = response.optString("intent", "conversation").take(40)
+                    )
                 } finally {
                     connection.disconnect()
                 }
