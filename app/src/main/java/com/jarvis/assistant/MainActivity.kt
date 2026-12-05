@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private val listening = mutableStateOf(false)
     private val sending = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
+    private val autoSpeakEnabled = mutableStateOf(false)
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
 
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadConversation()
+        autoSpeakEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("auto_speak_v1", false)
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) textToSpeech?.language = Locale.getDefault()
@@ -65,6 +67,12 @@ class MainActivity : ComponentActivity() {
                 sending = sending.value,
                 webSearchEnabled = webSearchEnabled.value,
                 onToggleWebSearch = { webSearchEnabled.value = !webSearchEnabled.value },
+                autoSpeakEnabled = autoSpeakEnabled.value,
+                onToggleAutoSpeak = {
+                    autoSpeakEnabled.value = !autoSpeakEnabled.value
+                    getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+                        .putBoolean("auto_speak_v1", autoSpeakEnabled.value).apply()
+                },
                 messages = conversation,
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
@@ -111,6 +119,7 @@ class MainActivity : ComponentActivity() {
                 assistantReply.value = reply
                 conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
                 persistConversation()
+                if (autoSpeakEnabled.value) speakText(reply)
             }
         }
     }
@@ -155,9 +164,13 @@ class MainActivity : ComponentActivity() {
         }
     }
     private fun speakReply() {
+        speakText(assistantReply.value)
+    }
+
+    private fun speakText(text: String) {
         val engine = textToSpeech
         if (ttsReady && engine != null) {
-            engine.speak(assistantReply.value, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
         } else {
             assistantReply.value = "Speech output is still initializing. Try again in a moment."
         }
