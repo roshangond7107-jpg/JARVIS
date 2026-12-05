@@ -16,7 +16,7 @@ import androidx.core.content.ContextCompat
 import com.jarvis.assistant.ui.JarvisHome
 import java.util.Locale
 
-data class ChatMessage(val fromUser: Boolean, val text: String)
+data class ChatMessage(val fromUser: Boolean, val text: String, val sources: List<ChatSource> = emptyList())
 
 class MainActivity : ComponentActivity() {
     private val conversation = mutableStateListOf<ChatMessage>()
@@ -224,9 +224,10 @@ class MainActivity : ComponentActivity() {
                     response.provider == "local" && response.fallback -> "LOCAL AI · FALLBACK"
                     response.provider == "local" -> "LOCAL AI"
                     else -> "CLOUD AI"
-                } + " · " + response.intent.uppercase()
+                } + " · " + response.skill.uppercase() +
+                    if (response.skillAvailable) "" else " · NOT CONNECTED"
                 assistantReply.value = response.reply
-                conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = response.reply)
+                conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = response.reply, sources = response.sources)
                 persistConversation()
                 if (autoSpeakEnabled.value) speakText(response.reply)
             }
