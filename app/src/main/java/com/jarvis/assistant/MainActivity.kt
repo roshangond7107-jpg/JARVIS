@@ -62,7 +62,8 @@ class MainActivity : ComponentActivity() {
                 textToSpeech?.language = Locale.getDefault()
                 pendingSpeech?.let { queued ->
                     pendingSpeech = null
-                    if (autoSpeakEnabled.value) speakText(queued)
+                    // The queued speech was explicitly requested or auto-enabled.
+                    speakText(queued)
                 }
             }
         }
@@ -77,6 +78,7 @@ class MainActivity : ComponentActivity() {
                 autoSpeakEnabled = autoSpeakEnabled.value,
                 onToggleAutoSpeak = {
                     autoSpeakEnabled.value = !autoSpeakEnabled.value
+                    if (!autoSpeakEnabled.value) pendingSpeech = null
                     getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
                         .putBoolean("auto_speak_v1", autoSpeakEnabled.value).apply()
                 },
