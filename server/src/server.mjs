@@ -67,7 +67,7 @@ export function validateChatPayload(payload) {
   return { message: payload.message.trim(), messages, webSearch: payload.webSearch === true, languageMode, conversationMode };
 }
 
-export function extractResponse(data) {
+export function extractResponseDetails(data) {
   const textParts = [];
   const sources = new Map();
   for (const item of data?.output ?? []) {
@@ -76,23 +76,27 @@ export function extractResponse(data) {
       if (part?.type !== "output_text" || typeof part.text !== "string") continue;
       textParts.push(part.text);
       for (const annotation of part.annotations ?? []) {
-        if (annotation?.type === "url_citation" && typeof annotation.url === "string") {
-          sources.set(annotation.url, {
-            title: typeof annotation.title === "string" ? annotation.title : annotation.url,
-            url: annotation.url
-          });
-        }
+        if (annotation?.type !== "url_citation" || typeof annotation.url !== "string") continue;
+        let parsed;
+        try { parsed = new URL(annotation.url); } catch { continue; }
+        if (parsed.protocol !== "https:") continue;
+        const title = typeof annotation.title === "string" && annotation.title.trim()
+          ? annotation.title.trim().slice(0, 200) : parsed.hostname;
+        sources.set(parsed.href, { title, url: parsed.href });
       }
     }
   }
-  let reply = textParts.join("\n").trim();
+  const reply = textParts.join("\n").trim();
   if (!reply) throw new Error("The model returned no text.");
-  if (sources.size) {
-    reply += "\n\nSources:\n" + [...sources.values()]
-      .map((source) => `- ${source.title}: ${source.url}`)
-      .join("\n");
-  }
-  return reply;
+  return { reply, sources: [...sources.values()].slice(0, 12) };
+}
+
+export function extractResponse(data) {
+  const { reply, sources } = extractResponseDetails(data);
+  if (!sources.length) return reply;
+  return reply + "\n\nSources:\n" + sources
+    .map((source) => `- ${source.title}: ${source.url}`)
+    .join("\n");
 }
 
 function json(res, status, value) {
@@ -280,7 +284,14 @@ export function createJarvisServer({
             if (upstream.status === 429) throw new Error("The cloud AI provider is rate-limiting requests.");
             throw new Error("The cloud AI provider could not complete this request.");
           }
-          return json(res, 200, { reply: extractResponse(data), provider: "cloud", intent: brainPlan.intent, skill: brainPlan.skill.id });
+          const extracted = extractResponseDetails(data);
+          return json(res, 200, {
+            reply: extracted.reply,
+            sources: extracted.sources,
+            provider: "cloud",
+            intent: brainPlan.intent,
+            skill: brainPlan.skill.id
+          });
         } catch (cloudError) {
           if (!ollamaConfigured) throw cloudError;
           return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true, intent: brainPlan.intent, skill: brainPlan.skill.id });
