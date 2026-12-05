@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         loadConversation()
         autoSpeakEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("auto_speak_v1", false)
+        webSearchEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("web_search_v1", false)
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) {
@@ -74,7 +75,11 @@ class MainActivity : ComponentActivity() {
                 listening = listening.value,
                 sending = sending.value,
                 webSearchEnabled = webSearchEnabled.value,
-                onToggleWebSearch = { webSearchEnabled.value = !webSearchEnabled.value },
+                onToggleWebSearch = {
+                    webSearchEnabled.value = !webSearchEnabled.value
+                    getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+                        .putBoolean("web_search_v1", webSearchEnabled.value).apply()
+                },
                 autoSpeakEnabled = autoSpeakEnabled.value,
                 onToggleAutoSpeak = {
                     autoSpeakEnabled.value = !autoSpeakEnabled.value
