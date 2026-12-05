@@ -341,6 +341,9 @@ test("Core Brain classifies intent and creates safe execution plans", async () =
   assert.equal(classifyIntent({ message: "Explain photosynthesis", webSearch: false, conversationMode: "NORMAL" }), "explain");
   assert.equal(classifyIntent({ message: "Hello", webSearch: true, conversationMode: "NORMAL" }), "research");
   assert.equal(classifyIntent({ message: "Open app settings", webSearch: false, conversationMode: "NORMAL" }), "device_action");
+  assert.equal(classifyIntent({ message: "Internet pe latest updates dhundo", webSearch: false, conversationMode: "NORMAL" }), "research");
+  assert.equal(classifyIntent({ message: "Routine banao", webSearch: false, conversationMode: "NORMAL" }), "planning");
+  assert.equal(classifyIntent({ message: "App kholo", webSearch: false, conversationMode: "NORMAL" }), "device_action");
   const plan = createBrainPlan({ message: "Set an alarm", webSearch: false, conversationMode: "NORMAL" });
   assert.equal(plan.intent, "device_action");
   assert.match(plan.instructions, /explicit user confirmation/);
