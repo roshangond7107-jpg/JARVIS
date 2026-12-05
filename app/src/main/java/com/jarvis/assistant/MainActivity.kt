@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
     private val assistantReply = mutableStateOf("Ready when you are.")
     private val listening = mutableStateOf(false)
     private val sending = mutableStateOf(false)
+    private val webSearchEnabled = mutableStateOf(false)
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
 
@@ -62,6 +63,8 @@ class MainActivity : ComponentActivity() {
                 reply = assistantReply.value,
                 listening = listening.value,
                 sending = sending.value,
+                webSearchEnabled = webSearchEnabled.value,
+                onToggleWebSearch = { webSearchEnabled.value = !webSearchEnabled.value },
                 messages = conversation,
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
@@ -98,7 +101,8 @@ class MainActivity : ComponentActivity() {
         val pendingReplyIndex = conversation.size
         conversation.add(ChatMessage(fromUser = false, text = "JARVIS is thinking…"))
         persistConversation()
-        ChatApi.send(BuildConfig.JARVIS_API_BASE_URL, cleanMessage) { result ->
+        val useWebSearch = webSearchEnabled.value
+        ChatApi.send(BuildConfig.JARVIS_API_BASE_URL, cleanMessage, useWebSearch) { result ->
             runOnUiThread {
                 sending.value = false
                 val reply = result.getOrElse { error ->
