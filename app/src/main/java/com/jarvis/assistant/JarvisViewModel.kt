@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -89,13 +90,19 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
         val useWebSearch = webSearchEnabled.value
 
         viewModelScope.launch {
-            val result = runCatching {
-                ChatApi.send(
-                    baseUrl = BuildConfig.JARVIS_API_BASE_URL,
-                    message = cleanMessage,
-                    webSearch = useWebSearch,
-                    history = recentContext
+            val result = try {
+                Result.success(
+                    ChatApi.send(
+                        baseUrl = BuildConfig.JARVIS_API_BASE_URL,
+                        message = cleanMessage,
+                        webSearch = useWebSearch,
+                        history = recentContext
+                    )
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Result.failure(error)
             }
             sending.value = false
             val reply = result.getOrElse { error ->
