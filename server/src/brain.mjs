@@ -1,8 +1,8 @@
 const INTENTS = [
-  { name: "research", pattern: /\\b(research|latest|current|compare sources|verify|sources|news|today)\\b|\\b(jaanch|taza|khabar|research)\\b/i },
-  { name: "explain", pattern: /\\b(explain|teach|why|how does|meaning|define|samjha|batao|kyun|kaise)\\b/i },
-  { name: "planning", pattern: /\\b(plan|schedule|roadmap|organize|prioriti[sz]e|routine|timetable)\\b/i },
-  { name: "device_action", pattern: /\\b(open app|turn on|turn off|set alarm|call|send message|change setting)\\b/i }
+  { name: "research", pattern: /\b(research|latest|current|compare sources|verify|sources|news|today)\b|\b(jaanch|taza|khabar|research)\b/i },
+  { name: "explain", pattern: /\b(explain|teach|why|how does|meaning|define|samjha|batao|kyun|kaise)\b/i },
+  { name: "planning", pattern: /\b(plan|schedule|roadmap|organize|prioriti[sz]e|routine|timetable)\b/i },
+  { name: "device_action", pattern: /\b(open app|turn on|turn off|set alarm|call|send message|change setting)\b/i }
 ];
 
 export function classifyIntent(payload) {
@@ -29,6 +29,6 @@ export function createBrainPlan(payload) {
   };
   return {
     intent,
-    instructions: [...safeguards, strategies[intent]].join("\\n\\n")
+    instructions: [...safeguards, strategies[intent]].join("\n\n")
   };
 }
