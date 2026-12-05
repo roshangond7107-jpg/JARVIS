@@ -4,7 +4,7 @@ A standalone Android voice assistant with a minimal, mature interface. The app i
 
 ## Current milestone (v0.3.3)
 
-The app provides a native Android assistant screen, user-initiated speech recognition, Android text-to-speech playback, and a configurable HTTPS chat-backend adapter. The chat screen keeps the latest exchange in view, supports multi-line messages, clears the composer after submission, lets users clear locally saved conversation history after confirmation, and includes an optional Web Search request switch a persistent automatic voice-reply setting using Android TextToSpeech, and a locally remembered Web Search preference. When no backend URL is configured, JARVIS clearly reports that setup is still needed rather than pretending placeholder text is an AI answer.
+The app provides a native Android assistant screen, user-initiated speech recognition, Android text-to-speech playback, and a configurable HTTPS chat-backend adapter. The chat screen keeps the latest exchange in view, supports multi-line messages, clears the composer after submission, lets users clear locally saved conversation history after confirmation, and includes an optional Web Search request switch, automatic voice replies using Android TextToSpeech, and locally remembered preferences. When no backend URL is configured, JARVIS clearly reports that setup is still needed rather than pretending placeholder text is an AI answer.
 
 **A live AI backend is not deployed or configured yet.** The app expects a trusted server endpoint; provider credentials must stay on that server and must never be embedded in the APK.
 
@@ -52,6 +52,8 @@ gradle :app:assembleDebug
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Privacy and architecture
+
+The app now exposes a privacy disclosure in the chat screen. Conversation history is stored in app-private SharedPreferences as plain JSON and is **not encrypted by this app**. When a backend is configured, the latest user message plus up to 20 recent messages are sent to that HTTPS endpoint. Clearing history deletes the local copy only; it cannot erase data already transmitted to a server. Connect only a backend you trust.
 
 Voice input currently starts only after the user taps the microphone and grants Android microphone permission. Speech output can be user-triggered with the SAY control or enabled for automatic replies using the VOICE ON/OFF control. It uses Android's installed text-to-speech engine; the preference is stored locally. Future wake-word operation must use a visible foreground service and respect Android background-start restrictions.
 
