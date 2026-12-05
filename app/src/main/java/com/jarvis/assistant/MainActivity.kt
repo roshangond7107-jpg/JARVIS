@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
     private val sending = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
     private val autoSpeakEnabled = mutableStateOf(false)
+    private val languageMode = mutableStateOf("AUTO")
+    private val conversationMode = mutableStateOf("NORMAL")
     private val backendUrl = mutableStateOf("")
     private val backendToken = mutableStateOf("")
     private val backendTestStatus = mutableStateOf("")
@@ -64,6 +66,8 @@ class MainActivity : ComponentActivity() {
             .onFailure { assistantReply.value = "Saved backend credentials couldn't be opened securely." }
         autoSpeakEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("auto_speak_v1", false)
         webSearchEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("web_search_v1", false)
+        languageMode.value = localPrefs.getString("language_mode_v1", "AUTO") ?: "AUTO"
+        conversationMode.value = localPrefs.getString("conversation_mode_v1", "NORMAL") ?: "NORMAL"
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) {
@@ -83,6 +87,16 @@ class MainActivity : ComponentActivity() {
                 listening = listening.value,
                 sending = sending.value,
                 webSearchEnabled = webSearchEnabled.value,
+                languageMode = languageMode.value,
+                conversationMode = conversationMode.value,
+                onLanguageModeChange = { selected ->
+                    languageMode.value = selected
+                    localPrefs.edit().putString("language_mode_v1", selected).apply()
+                },
+                onConversationModeChange = { selected ->
+                    conversationMode.value = selected
+                    localPrefs.edit().putString("conversation_mode_v1", selected).apply()
+                },
                 onToggleWebSearch = {
                     webSearchEnabled.value = !webSearchEnabled.value
                     getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
@@ -178,6 +192,8 @@ class MainActivity : ComponentActivity() {
             baseUrl = backendUrl.value,
             message = cleanMessage,
             webSearch = useWebSearch,
+            languageMode = languageMode.value,
+            conversationMode = conversationMode.value,
             bearerToken = backendToken.value,
             history = recentContext
         ) { result ->
