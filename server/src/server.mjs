@@ -7,6 +7,10 @@ const MAX_TEXT_LENGTH = 8_000;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 20;
 
+function hasStrongClientToken(token) {
+  return typeof token === "string" && Buffer.byteLength(token, "utf8") >= 32;
+}
+
 export function safeTokenEqual(expected, actual) {
   if (typeof expected !== "string" || typeof actual !== "string") return false;
   const left = Buffer.from(expected);
@@ -126,21 +130,24 @@ export function createJarvisServer({
 } = {}) {
   const allowRequest = createRateLimiter();
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && req.url === "/health") {
       return json(res, 200, {
         ok: true,
         service: "jarvis-backend",
-        configured: Boolean(env.OPENAI_API_KEY && env.JARVIS_CLIENT_TOKEN)
+        configured: Boolean(env.OPENAI_API_KEY && hasStrongClientToken(env.JARVIS_CLIENT_TOKEN))
       });
     }
     if (req.method !== "POST" || req.url !== "/chat") {
       return json(res, 404, { error: "Not found." });
     }
 
+    if (!hasStrongClientToken(env.JARVIS_CLIENT_TOKEN)) {
+      return json(res, 503, { error: "Server authentication is not configured." });
+    }
     const authorization = req.headers.authorization ?? "";
     const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-    if (!env.JARVIS_CLIENT_TOKEN || !safeTokenEqual(env.JARVIS_CLIENT_TOKEN, suppliedToken)) {
+    if (!safeTokenEqual(env.JARVIS_CLIENT_TOKEN, suppliedToken)) {
       return json(res, 401, { error: "Unauthorized." });
     }
 
@@ -200,6 +207,10 @@ export function createJarvisServer({
       });
     }
   });
+  server.headersTimeout = 15_000;
+  server.requestTimeout = 30_000;
+  server.keepAliveTimeout = 5_000;
+  return server;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
