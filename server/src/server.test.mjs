@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createJarvisServer, extractResponse, safeTokenEqual, validateChatPayload } from "./server.mjs";
+import { getSkillForIntent, SKILLS } from "./skills.mjs";
 
 test("compares bearer tokens without accepting different values", () => {
   assert.equal(safeTokenEqual("secret", "secret"), true);
@@ -320,4 +321,17 @@ test("Core Brain classifies intent and creates safe execution plans", async () =
   assert.equal(plan.intent, "device_action");
   assert.match(plan.instructions, /explicit user confirmation/);
   assert.match(plan.instructions, /Do not claim an action/);
+});
+
+
+test("Core Brain selects registered skills with explicit capability boundaries", async () => {
+  assert.equal(getSkillForIntent("research").id, "research");
+  assert.equal(getSkillForIntent("explain").id, "explain");
+  assert.equal(getSkillForIntent("planning").id, "planning");
+  const deviceSkill = getSkillForIntent("device_action");
+  assert.equal(deviceSkill.id, "android_action");
+  assert.equal(deviceSkill.available, false);
+  assert.equal(deviceSkill.requiresConfirmation, true);
+  assert.deepEqual(deviceSkill.permissions, ["android_action"]);
+  assert.equal(SKILLS.research.available, true);
 });
