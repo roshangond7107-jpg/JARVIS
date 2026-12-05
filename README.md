@@ -4,7 +4,7 @@ A standalone Android voice assistant with a minimal, mature interface. The app i
 
 ## Current milestone
 
-This initial foundation provides a native Android app, a minimal assistant screen, user-initiated speech recognition, and a CI workflow that builds a debug APK.
+This initial foundation provides a native Android app, a minimal assistant screen, user-initiated speech recognition, Android text-to-speech playback for the displayed reply, and a CI workflow that builds a debug APK.
 
 **Always-on wake-word detection is not implemented yet.** It will be added as a separate milestone with on-device detection, explicit opt-in, an ongoing microphone foreground-service notification, and clear pause/stop controls. The app does not secretly record or claim to listen continuously.
 
@@ -27,7 +27,7 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Privacy and architecture
 
-Voice input currently starts only after the user taps the microphone and grants Android microphone permission. Future wake-word operation must use a visible foreground service and respect Android background-start restrictions. Provider secrets must remain on a secure backend, never inside the APK.
+Voice input currently starts only after the user taps the microphone and grants Android microphone permission. Speech output is user-triggered with the SAY control and uses Android's installed text-to-speech engine. Future wake-word operation must use a visible foreground service and respect Android background-start restrictions. Provider secrets must remain on a secure backend, never inside the APK.
 
 ## Roadmap
 
