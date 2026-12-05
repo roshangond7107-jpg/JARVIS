@@ -157,3 +157,29 @@ test("authenticated chat forwards web-search preference and returns citations", 
     assert.deepEqual(providerRequest.body.input, [{ role: "user", content: "Find current information" }]);
   });
 });
+
+
+test("authenticated connection health verifies server and provider configuration", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: token }
+  }, async (baseUrl) => {
+    const denied = await fetch(`${baseUrl}/health/auth`);
+    assert.equal(denied.status, 401);
+    const accepted = await fetch(`${baseUrl}/health/auth`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    assert.equal(accepted.status, 200);
+    assert.deepEqual(await accepted.json(), { ok: true, service: "jarvis-backend", configured: true });
+  });
+});
+
+test("authenticated connection health reports missing provider configuration", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  await withServer({ env: { JARVIS_CLIENT_TOKEN: token } }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/health/auth`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    assert.equal(response.status, 503);
+  });
+});
