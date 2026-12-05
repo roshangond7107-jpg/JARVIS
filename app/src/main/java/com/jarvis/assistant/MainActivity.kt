@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
     private val sending = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
     private val autoSpeakEnabled = mutableStateOf(false)
+    private val backendUrl = mutableStateOf("")
+    private val backendToken = mutableStateOf("")
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
     private var pendingSpeech: String? = null
@@ -53,6 +55,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadConversation()
+        val localPrefs = getSharedPreferences("jarvis_local", MODE_PRIVATE)
+        backendUrl.value = localPrefs.getString("backend_url_v1", BuildConfig.JARVIS_API_BASE_URL).orEmpty()
+        runCatching { LocalConversationStore.loadClientToken(this) }
+            .onSuccess { backendToken.value = it.orEmpty() }
+            .onFailure { assistantReply.value = "Saved backend credentials couldn't be opened securely." }
         autoSpeakEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("auto_speak_v1", false)
         webSearchEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("web_search_v1", false)
         textToSpeech = TextToSpeech(this) { status ->
@@ -91,7 +98,30 @@ class MainActivity : ComponentActivity() {
                 onSend = ::sendMessage,
                 onMicClick = ::requestVoiceInput,
                 onSpeakClick = ::speakReply,
-                onClearHistory = ::clearConversation
+                onClearHistory = ::clearConversation,
+                backendUrl = backendUrl.value,
+                backendTokenConfigured = backendToken.value.isNotBlank(),
+                onSaveBackendConfig = { url, token ->
+                    val saveResult = runCatching {
+                        if (token.isNotBlank()) LocalConversationStore.saveClientToken(this, token)
+                    }
+                    saveResult.onSuccess {
+                        backendUrl.value = url
+                        if (token.isNotBlank()) backendToken.value = token
+                        localPrefs.edit().putString("backend_url_v1", url).apply()
+                    }.onFailure {
+                        assistantReply.value = "Could not securely save backend settings: " + (it.message ?: "storage error")
+                    }
+                },
+                onClearBackendConfig = {
+                    runCatching { LocalConversationStore.clearClientToken(this) }
+                        .onSuccess {
+                            backendToken.value = ""
+                            backendUrl.value = ""
+                            localPrefs.edit().remove("backend_url_v1").apply()
+                        }
+                        .onFailure { assistantReply.value = "Could not remove backend credentials securely." }
+                }
             )
         }
     }
@@ -112,8 +142,8 @@ class MainActivity : ComponentActivity() {
         transcript.value = ""
         persistConversation()
         val recentContext = conversation.dropLast(1).takeLast(20)
-        if (BuildConfig.JARVIS_API_BASE_URL.isBlank()) {
-            val message = "Chat backend isn't configured yet. Add JARVIS_API_BASE_URL to the build settings to connect your secure server."
+        if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
+            val message = "Connect a trusted HTTPS server and access token using BACKEND settings before starting an AI conversation."
             assistantReply.value = message
             conversation.add(ChatMessage(fromUser = false, text = message))
             persistConversation()
@@ -127,9 +157,10 @@ class MainActivity : ComponentActivity() {
         persistConversation()
         val useWebSearch = webSearchEnabled.value
         ChatApi.send(
-            baseUrl = BuildConfig.JARVIS_API_BASE_URL,
+            baseUrl = backendUrl.value,
             message = cleanMessage,
             webSearch = useWebSearch,
+            bearerToken = backendToken.value,
             history = recentContext
         ) { result ->
             runOnUiThread {
