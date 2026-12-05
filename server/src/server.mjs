@@ -1,3 +1,4 @@
+import { createBrainPlan } from "./brain.mjs";
 import http from "node:http";
 import { timingSafeEqual } from "node:crypto";
 
@@ -200,6 +201,7 @@ export function createJarvisServer({
       return json(res, error.status ?? 400, { error: error.message });
     }
 
+    const brainPlan = createBrainPlan(payload);
     const languageInstructions = {
       AUTO: "Detect the language and script the user is using on each turn. Reply naturally in the same language. Understand Hindi, English, and Hinglish, including mixed sentences and mid-conversation language switches. Do not translate unnecessarily.",
       HINDI: "Reply in natural, clear Hindi (Devanagari) by default. Understand English and Hinglish input too; preserve technical terms in English when that is clearer.",
@@ -220,7 +222,8 @@ export function createJarvisServer({
         "Understand the user's intent rather than matching keywords. Use the conversation history, resolve references naturally, and ask one concise clarification only when genuinely necessary.",
         "Be honest about capabilities and uncertainty. Never claim to perform actions or browse unless they actually occurred.",
         languageInstructions,
-        styleInstructions
+        styleInstructions,
+        brainPlan.instructions
       ].join("\\n\\n"),
       input: payload.messages
     };
@@ -235,6 +238,7 @@ export function createJarvisServer({
       "You are JARVIS, an intelligent, context-aware assistant.",
       languageInstructions,
       styleInstructions,
+      brainPlan.instructions,
       "Use the supplied conversation history. Be honest about uncertainty.",
       payload.webSearch
         ? "Web search is unavailable in this local fallback. Do not claim to have searched the internet or invent citations. Tell the user that online research is temporarily unavailable."
@@ -273,14 +277,14 @@ export function createJarvisServer({
             if (upstream.status === 429) throw new Error("The cloud AI provider is rate-limiting requests.");
             throw new Error("The cloud AI provider could not complete this request.");
           }
-          return json(res, 200, { reply: extractResponse(data), provider: "cloud" });
+          return json(res, 200, { reply: extractResponse(data), provider: "cloud", intent: brainPlan.intent });
         } catch (cloudError) {
           if (!ollamaConfigured) throw cloudError;
-          return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true });
+          return json(res, 200, { reply: await callOllama(), provider: "local", fallback: true, intent: brainPlan.intent });
         }
       }
       if (ollamaConfigured) {
-        return json(res, 200, { reply: await callOllama(), provider: "local", fallback: false });
+        return json(res, 200, { reply: await callOllama(), provider: "local", fallback: false, intent: brainPlan.intent });
       }
       return json(res, 503, { error: "No AI provider is configured on this server." });
     } catch (error) {
