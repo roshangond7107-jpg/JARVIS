@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
     private val conversation = mutableStateListOf<ChatMessage>()
     private val transcript = mutableStateOf("")
     private val assistantReply = mutableStateOf("Ready when you are.")
+    private val brainStatus = mutableStateOf("NOT CONNECTED")
     private val listening = mutableStateOf(false)
     private val sending = mutableStateOf(false)
     private val speaking = mutableStateOf(false)
@@ -92,6 +93,7 @@ class MainActivity : ComponentActivity() {
                 appVersion = BuildConfig.VERSION_NAME,
                 transcript = transcript.value,
                 reply = assistantReply.value,
+                brainStatus = brainStatus.value,
                 listening = listening.value,
                 sending = sending.value,
                 speaking = speaking.value,
@@ -187,6 +189,7 @@ class MainActivity : ComponentActivity() {
         if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
             val message = "Connect a trusted HTTPS server and access token using BACKEND settings before starting an AI conversation."
             assistantReply.value = message
+            brainStatus.value = "NOT CONNECTED"
             conversation.add(ChatMessage(fromUser = false, text = message))
             persistConversation()
             return
@@ -209,13 +212,23 @@ class MainActivity : ComponentActivity() {
         ) { result ->
             runOnUiThread {
                 sending.value = false
-                val reply = result.getOrElse { error ->
-                    "I couldn't reach the AI service. ${error.message ?: "Please try again."}"
+                val response = result.getOrElse { error ->
+                    brainStatus.value = "UNAVAILABLE"
+                    val reply = "I couldn't reach the AI service. ${error.message ?: "Please try again."}"
+                    assistantReply.value = reply
+                    conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
+                    persistConversation()
+                    return@runOnUiThread
                 }
-                assistantReply.value = reply
-                conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
+                brainStatus.value = when {
+                    response.provider == "local" && response.fallback -> "LOCAL AI · FALLBACK"
+                    response.provider == "local" -> "LOCAL AI"
+                    else -> "CLOUD AI"
+                } + " · " + response.intent.uppercase()
+                assistantReply.value = response.reply
+                conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = response.reply)
                 persistConversation()
-                if (autoSpeakEnabled.value) speakText(reply)
+                if (autoSpeakEnabled.value) speakText(response.reply)
             }
         }
     }
