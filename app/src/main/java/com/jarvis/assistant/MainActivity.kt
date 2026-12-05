@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import org.json.JSONArray
+import org.json.JSONObject
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
@@ -49,6 +51,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        loadConversation()
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) textToSpeech?.language = Locale.getDefault()
@@ -81,16 +84,19 @@ class MainActivity : ComponentActivity() {
         }
         conversation.add(ChatMessage(fromUser = true, text = cleanMessage))
         transcript.value = ""
+        persistConversation()
         if (BuildConfig.JARVIS_API_BASE_URL.isBlank()) {
             val message = "Chat backend isn't configured yet. Add JARVIS_API_BASE_URL to the build settings to connect your secure server."
             assistantReply.value = message
             conversation.add(ChatMessage(fromUser = false, text = message))
+            persistConversation()
             return
         }
         sending.value = true
         assistantReply.value = "JARVIS is thinking…"
         val pendingReplyIndex = conversation.size
         conversation.add(ChatMessage(fromUser = false, text = "JARVIS is thinking…"))
+        persistConversation()
         ChatApi.send(BuildConfig.JARVIS_API_BASE_URL, cleanMessage) { result ->
             runOnUiThread {
                 sending.value = false
@@ -99,7 +105,39 @@ class MainActivity : ComponentActivity() {
                 }
                 assistantReply.value = reply
                 conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
+                persistConversation()
             }
+        }
+    }
+    private fun persistConversation() {
+        val history = JSONArray()
+        conversation.takeLast(100).forEach { message ->
+            history.put(JSONObject().apply {
+                put("fromUser", message.fromUser)
+                put("text", message.text.take(8_000))
+            })
+        }
+        getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+            .putString("conversation_v1", history.toString()).apply()
+    }
+
+    private fun loadConversation() {
+        val saved = getSharedPreferences("jarvis_local", MODE_PRIVATE)
+            .getString("conversation_v1", null) ?: return
+        try {
+            val history = JSONArray(saved)
+            val start = (history.length() - 100).coerceAtLeast(0)
+            for (index in start until history.length()) {
+                val item = history.getJSONObject(index)
+                val text = item.optString("text").take(8_000)
+                if (text.isNotBlank() && text != "JARVIS is thinking…") {
+                    conversation.add(ChatMessage(item.optBoolean("fromUser"), text))
+                }
+            }
+            conversation.lastOrNull { !it.fromUser }?.let { assistantReply.value = it.text }
+        } catch (_: Exception) {
+            getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+                .remove("conversation_v1").apply()
         }
     }
     private fun speakReply() {
