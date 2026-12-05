@@ -10,12 +10,19 @@ import java.util.concurrent.Executors
  * Small backend adapter. The app sends only the user's message to a trusted
  * HTTPS endpoint; provider credentials must live on that server, never in the APK.
  *
- * Contract: POST {baseUrl}/chat with {"message":"...","webSearch":false} and receive {"reply":"..."}.
+ * Contract: POST {baseUrl}/chat with the latest message, recent role-tagged history, and web-search preference.
+ * Backends may use "messages" for context; "message" remains for compatibility.
  */
 object ChatApi {
     private val executor = Executors.newSingleThreadExecutor()
 
-    fun send(baseUrl: String, message: String, webSearch: Boolean = false, onResult: (Result<String>) -> Unit) {
+    fun send(
+        baseUrl: String,
+        message: String,
+        webSearch: Boolean = false,
+        history: List<ChatMessage> = emptyList(),
+        onResult: (Result<String>) -> Unit
+    ) {
         executor.execute {
             val result = runCatching {
                 require(baseUrl.startsWith("https://")) {
@@ -33,8 +40,22 @@ object ChatApi {
                 }
 
                 try {
+                    val messages = org.json.JSONArray()
+                    history.takeLast(20).forEach { item ->
+                        messages.put(
+                            JSONObject()
+                                .put("role", if (item.fromUser) "user" else "assistant")
+                                .put("content", item.text.take(8_000))
+                        )
+                    }
+                    messages.put(
+                        JSONObject()
+                            .put("role", "user")
+                            .put("content", message.take(8_000))
+                    )
                     val payload = JSONObject()
                         .put("message", message)
+                        .put("messages", messages)
                         .put("webSearch", webSearch)
                         .toString()
                     connection.outputStream.use { output ->
