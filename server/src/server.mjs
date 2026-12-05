@@ -61,6 +61,9 @@ export function validateChatPayload(payload) {
   if (messages.at(-1)?.role !== "user") {
     throw new Error("The latest conversation message must be from the user.");
   }
+  if (messages.at(-1)?.content.trim() !== payload.message.trim()) {
+    throw new Error("The latest conversation message must match the message field.");
+  }
   return { message: payload.message.trim(), messages, webSearch: payload.webSearch === true, languageMode, conversationMode };
 }
 
