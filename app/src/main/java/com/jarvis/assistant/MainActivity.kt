@@ -110,6 +110,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         conversation.add(ChatMessage(fromUser = true, text = cleanMessage))
+        if (conversation.size > 100) conversation.removeAt(0)
         transcript.value = ""
         persistConversation()
         val recentContext = conversation.dropLast(1).takeLast(20)
@@ -122,6 +123,7 @@ class MainActivity : ComponentActivity() {
         }
         sending.value = true
         assistantReply.value = "JARVIS is thinking…"
+        if (conversation.size >= 100) conversation.removeAt(0)
         val pendingReplyIndex = conversation.size
         conversation.add(ChatMessage(fromUser = false, text = "JARVIS is thinking…"))
         persistConversation()
