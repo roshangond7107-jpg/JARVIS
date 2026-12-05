@@ -31,6 +31,14 @@ export function validateChatPayload(payload) {
   if (payload.webSearch !== undefined && typeof payload.webSearch !== "boolean") {
     throw new Error("webSearch must be true or false.");
   }
+  const languageMode = payload.languageMode ?? "AUTO";
+  const conversationMode = payload.conversationMode ?? "NORMAL";
+  if (!["AUTO", "HINDI", "ENGLISH", "HINGLISH"].includes(languageMode)) {
+    throw new Error("languageMode must be AUTO, HINDI, ENGLISH, or HINGLISH.");
+  }
+  if (!["NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH"].includes(conversationMode)) {
+    throw new Error("conversationMode must be NORMAL, FRIENDLY, PRO, TUTOR, or RESEARCH.");
+  }
 
   const rawMessages = payload.messages ?? [{ role: "user", content: payload.message }];
   if (!Array.isArray(rawMessages) || rawMessages.length < 1 || rawMessages.length > MAX_MESSAGES) {
@@ -49,7 +57,7 @@ export function validateChatPayload(payload) {
   if (messages.at(-1)?.role !== "user") {
     throw new Error("The latest conversation message must be from the user.");
   }
-  return { message: payload.message.trim(), messages, webSearch: payload.webSearch === true };
+  return { message: payload.message.trim(), messages, webSearch: payload.webSearch === true, languageMode, conversationMode };
 }
 
 export function extractResponse(data) {
@@ -189,8 +197,28 @@ export function createJarvisServer({
       return json(res, error.status ?? 400, { error: error.message });
     }
 
+    const languageInstructions = {
+      AUTO: "Detect the language and script the user is using on each turn. Reply naturally in the same language. Understand Hindi, English, and Hinglish, including mixed sentences and mid-conversation language switches. Do not translate unnecessarily.",
+      HINDI: "Reply in natural, clear Hindi (Devanagari) by default. Understand English and Hinglish input too; preserve technical terms in English when that is clearer.",
+      ENGLISH: "Reply in natural, clear English by default. Understand Hindi and Hinglish input without asking the user to translate.",
+      HINGLISH: "Reply in natural conversational Hinglish, mixing Hindi and English the way people commonly speak in India. Use Devanagari or Roman Hindi naturally based on the user's input; keep technical terms clear."
+    }[payload.languageMode];
+    const styleInstructions = {
+      NORMAL: "Use a balanced, natural conversational style. Be thoughtful, clear, and human-sounding without pretending to be human.",
+      FRIENDLY: "Use a warm, relaxed, respectful conversational tone. Avoid excessive slang or forced familiarity.",
+      PRO: "Use a professional, composed, precise tone with clear structure.",
+      TUTOR: "Teach step by step. Explain unfamiliar terms simply, use examples, check conceptual clarity, and adapt to the user's level.",
+      RESEARCH: "Act as a careful research assistant. When web search is available, search relevant sources, compare evidence, distinguish facts from uncertainty, and cite sources. Never invent sources or claim to have browsed when you have not."
+    }[payload.conversationMode];
     const requestBody = {
       model: env.JARVIS_MODEL || "gpt-6.2-astra",
+      instructions: [
+        "You are JARVIS, an intelligent, context-aware assistant.",
+        "Understand the user's intent rather than matching keywords. Use the conversation history, resolve references naturally, and ask one concise clarification only when genuinely necessary.",
+        "Be honest about capabilities and uncertainty. Never claim to perform actions or browse unless they actually occurred.",
+        languageInstructions,
+        styleInstructions
+      ].join("\\n\\n"),
       input: payload.messages
     };
     if (payload.webSearch) {
