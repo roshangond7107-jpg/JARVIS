@@ -55,6 +55,25 @@ object LocalConversationStore {
             .commit()) { "Could not save encrypted conversation history." }
     }
 
+    fun saveClientToken(context: Context, token: String) {
+        val encrypted = encrypt(token)
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("client_token_v1_encrypted", encrypted)
+            .commit()) { "Could not save the backend access token securely." }
+    }
+
+    fun loadClientToken(context: Context): String? {
+        val encrypted = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("client_token_v1_encrypted", null) ?: return null
+        return decrypt(encrypted)
+    }
+
+    fun clearClientToken(context: Context) {
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove("client_token_v1_encrypted")
+            .commit()) { "Could not remove the saved backend access token." }
+    }
+
     fun clear(context: Context) {
         check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove(ENCRYPTED_KEY)
