@@ -10,11 +10,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.core.content.ContextCompat
 import com.jarvis.assistant.ui.JarvisHome
 import java.util.Locale
 
+data class ChatMessage(val fromUser: Boolean, val text: String)
+
 class MainActivity : ComponentActivity() {
+    private val conversation = mutableStateListOf<ChatMessage>()
     private val transcript = mutableStateOf("")
     private val assistantReply = mutableStateOf("Ready when you are.")
     private val listening = mutableStateOf(false)
@@ -55,6 +59,7 @@ class MainActivity : ComponentActivity() {
                 reply = assistantReply.value,
                 listening = listening.value,
                 sending = sending.value,
+                messages = conversation,
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
                 onMicClick = ::requestVoiceInput,
@@ -84,9 +89,11 @@ class MainActivity : ComponentActivity() {
         ChatApi.send(BuildConfig.JARVIS_API_BASE_URL, cleanMessage) { result ->
             runOnUiThread {
                 sending.value = false
-                assistantReply.value = result.getOrElse { error ->
+                val reply = result.getOrElse { error ->
                     "I couldn't reach the AI service. ${error.message ?: "Please try again."}"
                 }
+                assistantReply.value = reply
+                conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
             }
         }
     }
