@@ -1,5 +1,7 @@
 package com.jarvis.assistant.ui
 
+import com.jarvis.assistant.ChatMessage
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -42,6 +47,7 @@ fun JarvisHome(
     reply: String,
     listening: Boolean,
     sending: Boolean,
+    messages: List<ChatMessage>,
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
     onMicClick: () -> Unit,
@@ -68,26 +74,54 @@ fun JarvisHome(
                     Text("PERSONAL AI", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
                 }
 
-                Spacer(Modifier.weight(1f))
-                Box(
-                    modifier = Modifier.size(196.dp).background(
-                        brush = Brush.radialGradient(listOf(Color(0x4436CDEB), Color(0x1436CDEB), Color.Transparent)),
-                        shape = CircleShape
-                    ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier.size(112.dp).background(
-                            brush = Brush.radialGradient(listOf(Color(0xFFB7F5FF), Color(0xFF3BAFC9), Color(0xFF153B55))),
-                            shape = CircleShape
-                        )
-                    )
-                }
-                Spacer(Modifier.height(28.dp))
-                Text(if (listening) "LISTENING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
+                Text(if (listening) "LISTENING" else if (sending) "PROCESSING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
                 Spacer(Modifier.height(12.dp))
-                Text(reply, color = Color(0xFFD8E4ED), fontSize = 15.sp, lineHeight = 23.sp)
-                Spacer(Modifier.weight(1f))
+                if (messages.isEmpty()) {
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier.size(196.dp).background(
+                            brush = Brush.radialGradient(listOf(Color(0x4436CDEB), Color(0x1436CDEB), Color.Transparent)),
+                            shape = CircleShape
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier.size(112.dp).background(
+                                brush = Brush.radialGradient(listOf(Color(0xFFB7F5FF), Color(0xFF3BAFC9), Color(0xFF153B55))),
+                                shape = CircleShape
+                            )
+                        )
+                    }
+                    Spacer(Modifier.height(28.dp))
+                    Text(reply, color = Color(0xFFD8E4ED), fontSize = 15.sp, lineHeight = 23.sp)
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        contentPadding = PaddingValues(vertical = 12.dp)
+                    ) {
+                        items(messages) { message ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (message.fromUser) Color(0xFF173A4A) else Panel
+                                ) {
+                                    Text(
+                                        message.text,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                                        color = Color(0xFFEAF4FA),
+                                        fontSize = 14.sp,
+                                        lineHeight = 21.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
 
                 Column(
                     modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(16.dp)
