@@ -74,18 +74,23 @@ class MainActivity : ComponentActivity() {
             assistantReply.value = "Tell me what you need."
             return
         }
-        transcript.value = cleanMessage
         if (sending.value) return
         if (cleanMessage.length > 8_000) {
             assistantReply.value = "That message is too long. Please keep it under 8,000 characters."
             return
         }
+        transcript.value = cleanMessage
+        conversation.add(ChatMessage(fromUser = true, text = cleanMessage))
         if (BuildConfig.JARVIS_API_BASE_URL.isBlank()) {
-            assistantReply.value = "Chat backend isn't configured yet. Add JARVIS_API_BASE_URL to the build settings to connect your secure server."
+            val message = "Chat backend isn't configured yet. Add JARVIS_API_BASE_URL to the build settings to connect your secure server."
+            assistantReply.value = message
+            conversation.add(ChatMessage(fromUser = false, text = message))
             return
         }
         sending.value = true
         assistantReply.value = "JARVIS is thinking…"
+        val pendingReplyIndex = conversation.size
+        conversation.add(ChatMessage(fromUser = false, text = "JARVIS is thinking…"))
         ChatApi.send(BuildConfig.JARVIS_API_BASE_URL, cleanMessage) { result ->
             runOnUiThread {
                 sending.value = false
@@ -97,7 +102,6 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
     private fun speakReply() {
         val engine = textToSpeech
         if (ttsReady && engine != null) {
