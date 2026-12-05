@@ -72,6 +72,8 @@ fun JarvisHome(
     autoSpeakEnabled: Boolean,
     onToggleAutoSpeak: () -> Unit,
     messages: List<ChatMessage>,
+    canRetry: Boolean,
+    onRetry: () -> Unit,
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
     onMicClick: () -> Unit,
@@ -100,6 +102,16 @@ fun JarvisHome(
                 ) {
                     Text("J.A.R.V.I.S.", color = Color(0xFFEAF4FA), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (canRetry && !sending) {
+                            Text(
+                                "RETRY",
+                                modifier = Modifier.clickable { onRetry() }.padding(6.dp),
+                                color = Cyan,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.2.sp
+                            )
+                        }
                         if (messages.isNotEmpty() && !sending) {
                             Text(
                                 "CLEAR",
@@ -198,11 +210,12 @@ fun JarvisHome(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Surface(onClick = onToggleWebSearch, shape = RoundedCornerShape(9.dp),
                                 color = if (webSearchEnabled) Color(0xFF174456) else Color(0xFF172331)) {
-                                Text(if (webSearchEnabled) "◎ WEB ON" else "◎ WEB OFF",
+                                Text(if (webSearchEnabled) "◎ WEB REQUEST ON" else "◎ WEB REQUEST OFF",
                                     modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
                                     color = if (webSearchEnabled) Cyan else Muted, fontSize = 8.sp,
-                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
+                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
                             }
+                            Text("WEB SEARCH NEEDS SERVER SUPPORT", color = Muted, fontSize = 7.sp, letterSpacing = 0.3.sp)
                             Surface(onClick = onToggleAutoSpeak, shape = RoundedCornerShape(9.dp),
                                 color = if (autoSpeakEnabled) Color(0xFF174456) else Color(0xFF172331)) {
                                 Text(if (autoSpeakEnabled) "♫ VOICE ON" else "♫ VOICE OFF",
