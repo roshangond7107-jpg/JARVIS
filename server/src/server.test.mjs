@@ -183,3 +183,40 @@ test("authenticated connection health reports missing provider configuration", a
     assert.equal(response.status, 503);
   });
 });
+
+
+test("rate limits repeated authentication failures on the connection health endpoint", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: token }
+  }, async (baseUrl) => {
+    let lastStatus = 0;
+    for (let attempt = 0; attempt < 21; attempt += 1) {
+      const response = await fetch(`${baseUrl}/health/auth`, {
+        headers: { Authorization: "Bearer incorrect-token" }
+      });
+      lastStatus = response.status;
+    }
+    assert.equal(lastStatus, 429);
+  });
+});
+
+test("rate limits unauthenticated chat attempts before provider access", async () => {
+  let providerCalled = false;
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret-0123456789abcdef0123456789abcdef" },
+    fetchImpl: async () => { providerCalled = true; throw new Error("must not call"); }
+  }, async (baseUrl) => {
+    let lastStatus = 0;
+    for (let attempt = 0; attempt < 21; attempt += 1) {
+      const response = await fetch(`${baseUrl}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer incorrect-token" },
+        body: JSON.stringify({ message: "Hello" })
+      });
+      lastStatus = response.status;
+    }
+    assert.equal(lastStatus, 429);
+    assert.equal(providerCalled, false);
+  });
+});
