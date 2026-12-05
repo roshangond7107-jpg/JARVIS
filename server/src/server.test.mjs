@@ -22,11 +22,15 @@ test("validates a normal chat request and preserves recent context", () => {
   });
   assert.equal(result.message, "Hello");
   assert.equal(result.webSearch, true);
+  assert.equal(result.languageMode, "AUTO");
+  assert.equal(result.conversationMode, "NORMAL");
   assert.equal(result.messages.length, 3);
 });
 
 test("rejects oversized and malformed chat payloads", () => {
   assert.throws(() => validateChatPayload({ message: " " }));
+  assert.throws(() => validateChatPayload({ message: "hi", languageMode: "KRYPTON" }));
+  assert.throws(() => validateChatPayload({ message: "hi", conversationMode: "UNSAFE" }));
   assert.throws(() => validateChatPayload({ message: "x".repeat(8_001) }));
   assert.throws(() => validateChatPayload({
     message: "hi",
@@ -144,7 +148,9 @@ test("authenticated chat forwards web-search preference and returns citations", 
       body: JSON.stringify({
         message: "Find current information",
         messages: [{ role: "user", content: "Find current information" }],
-        webSearch: true
+        webSearch: true,
+        languageMode: "HINGLISH",
+        conversationMode: "TUTOR"
       })
     });
     const body = await response.json();
@@ -154,6 +160,8 @@ test("authenticated chat forwards web-search preference and returns citations", 
     assert.equal(providerRequest.url, "https://api.openai.com/v1/responses");
     assert.equal(providerRequest.init.headers.Authorization, "Bearer provider-secret");
     assert.deepEqual(providerRequest.body.tools, [{ type: "web_search" }]);
+    assert.match(providerRequest.body.instructions, /conversational Hinglish/);
+    assert.match(providerRequest.body.instructions, /Teach step by step/);
     assert.deepEqual(providerRequest.body.input, [{ role: "user", content: "Find current information" }]);
   });
 });
