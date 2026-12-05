@@ -228,3 +228,51 @@ test("rate limits unauthenticated chat attempts before provider access", async (
     assert.equal(providerCalled, false);
   });
 });
+
+
+test("uses local Ollama when no cloud key is configured", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  let request;
+  await withServer({
+    env: { JARVIS_CLIENT_TOKEN: token, OLLAMA_MODEL: "tiny-test-model" },
+    fetchImpl: async (url, init) => {
+      request = { url, body: JSON.parse(init.body) };
+      return { ok: true, status: 200, json: async () => ({ message: { content: "Local model reply." } }) };
+    }
+  }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ message: "Namaste", messages: [{ role: "user", content: "Namaste" }] })
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.reply, "Local model reply.");
+    assert.equal(body.provider, "local");
+    assert.equal(request.body.model, "tiny-test-model");
+    assert.equal(request.body.stream, false);
+  });
+});
+
+test("falls back to Ollama when cloud provider fails", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  let calls = 0;
+  await withServer({
+    env: { OPENAI_API_KEY: "cloud-secret", JARVIS_CLIENT_TOKEN: token, OLLAMA_MODEL: "tiny-test-model" },
+    fetchImpl: async (url) => {
+      calls += 1;
+      if (String(url).includes("api.openai.com")) return { ok: false, status: 429, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ message: { content: "Fallback reply." } }) };
+    }
+  }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ message: "Hello", messages: [{ role: "user", content: "Hello" }], webSearch: true })
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.reply, "Fallback reply.");
+    assert.equal(body.provider, "local");
+    assert.equal(body.fallback, true);
+    assert.equal(calls, 2);
+  });
+});
