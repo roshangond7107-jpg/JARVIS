@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,6 +41,7 @@ fun JarvisHome(
     transcript: String,
     reply: String,
     listening: Boolean,
+    sending: Boolean,
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
     onMicClick: () -> Unit,
@@ -95,7 +97,9 @@ fun JarvisHome(
                         onValueChange = onTextChanged,
                         modifier = Modifier.fillMaxWidth(),
                         textStyle = TextStyle(color = Color(0xFFEAF4FA), fontSize = 15.sp),
+                        singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { if (!sending) onSend(transcript) }),
                         decorationBox = { inner ->
                             Box {
                                 if (transcript.isEmpty()) Text("Message JARVIS…", color = Muted, fontSize = 15.sp)
@@ -130,12 +134,13 @@ fun JarvisHome(
                                 }
                             }
                             Surface(
-                                onClick = { onSend(transcript) },
+                                onClick = { if (!sending) onSend(transcript) },
+                                enabled = !sending,
                                 shape = RoundedCornerShape(14.dp),
-                                color = Cyan
+                                color = if (sending) Color(0xFF526A75) else Cyan
                             ) {
                                 Box(Modifier.padding(horizontal = 15.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
-                                    Text("SEND", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                    Text(if (sending) "WAIT" else "SEND", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 }
                             }
                         }
