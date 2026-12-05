@@ -57,6 +57,8 @@ fun JarvisHome(
     reply: String,
     listening: Boolean,
     sending: Boolean,
+    webSearchEnabled: Boolean,
+    onToggleWebSearch: () -> Unit,
     messages: List<ChatMessage>,
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
@@ -179,7 +181,20 @@ fun JarvisHome(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("VOICE INPUT IS USER-ACTIVATED", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                        Surface(
+                            onClick = onToggleWebSearch,
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (webSearchEnabled) Color(0xFF174456) else Color(0xFF172331)
+                        ) {
+                            Text(
+                                if (webSearchEnabled) "WEB SEARCH ON" else "WEB SEARCH OFF",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                color = if (webSearchEnabled) Cyan else Muted,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.8.sp
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 onClick = onMicClick,
