@@ -13,7 +13,8 @@ import java.util.concurrent.Executors
  * Contract: POST {baseUrl}/chat with the latest message, recent role-tagged history, and web-search preference.
  * Backends may use "messages" for context; "message" remains for compatibility.
  */
-data class ChatApiResponse(val reply: String, val provider: String, val fallback: Boolean, val intent: String)
+data class ChatSource(val title: String, val url: String)
+data class ChatApiResponse(val reply: String, val provider: String, val fallback: Boolean, val intent: String, val skill: String, val sources: List<ChatSource>)
 
 object ChatApi {
     private val executor = Executors.newSingleThreadExecutor()
@@ -109,11 +110,29 @@ object ChatApi {
                     check(provider == "cloud" || provider == "local") {
                         "The JARVIS server returned an unknown AI provider."
                     }
+                    val sourcesJson = response.optJSONArray("sources")
+                    val sources = buildList {
+                        if (sourcesJson != null) {
+                            for (index in 0 until minOf(sourcesJson.length(), 12)) {
+                                val item = sourcesJson.optJSONObject(index) ?: continue
+                                val title = item.optString("title").trim().take(200)
+                                val sourceUrl = item.optString("url").trim()
+                                val parsed = runCatching { java.net.URI(sourceUrl) }.getOrNull()
+                                if (title.isNotBlank() && parsed?.scheme.equals("https", ignoreCase = true) &&
+                                    !parsed?.host.isNullOrBlank() && parsed?.userInfo == null) {
+                                    add(ChatSource(title, parsed.toASCIIString()))
+                                }
+                            }
+                        }
+                    }
                     ChatApiResponse(
                         reply = reply,
                         provider = provider,
                         fallback = response.optBoolean("fallback", false),
-                        intent = response.optString("intent", "conversation").take(40)
+                        intent = response.optString("intent", "conversation").take(40),
+                        skill = response.optString("skill", response.optString("intent", "conversation"))
+                            .take(40).lowercase(),
+                        sources = sources
                     )
                 } finally {
                     connection.disconnect()
