@@ -78,7 +78,7 @@ class JarvisViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
-        val recentContext = conversation.dropLast(if (appendUser) 1 else 0).takeLast(20)
+        val recentContext = conversation.dropLast(1).takeLast(20)
         sending.value = true
         canRetry.value = false
         assistantReply.value = "JARVIS is thinking…"
