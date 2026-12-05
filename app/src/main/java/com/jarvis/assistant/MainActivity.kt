@@ -118,14 +118,17 @@ class MainActivity : ComponentActivity() {
                 },
                 onSaveBackendConfig = { url, token ->
                     val saveResult = runCatching {
+                        val normalizedUrl = ChatApi.validateBaseUrl(url)
                         if (token.isNotBlank()) LocalConversationStore.saveClientToken(this, token)
+                        normalizedUrl
                     }
-                    saveResult.onSuccess {
-                        backendUrl.value = url
+                    saveResult.onSuccess { normalizedUrl ->
+                        backendUrl.value = normalizedUrl
                         if (token.isNotBlank()) backendToken.value = token
-                        localPrefs.edit().putString("backend_url_v1", url).apply()
+                        localPrefs.edit().putString("backend_url_v1", normalizedUrl).apply()
+                        backendTestStatus.value = ""
                     }.onFailure {
-                        assistantReply.value = "Could not securely save backend settings: " + (it.message ?: "storage error")
+                        assistantReply.value = "Backend settings were not saved: " + (it.message ?: "invalid configuration")
                     }
                 },
                 onClearBackendConfig = {
