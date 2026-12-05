@@ -16,6 +16,16 @@ import java.util.concurrent.Executors
 object ChatApi {
     private val executor = Executors.newSingleThreadExecutor()
 
+    fun validateBaseUrl(baseUrl: String): String {
+        val parsed = java.net.URI(baseUrl.trim())
+        require(parsed.scheme.equals("https", ignoreCase = true) &&
+            !parsed.host.isNullOrBlank() && parsed.userInfo == null &&
+            parsed.query == null && parsed.fragment == null) {
+            "Enter a valid HTTPS server URL without credentials, query, or fragment."
+        }
+        return parsed.toASCIIString().trimEnd('/')
+    }
+
     fun send(
         baseUrl: String,
         message: String,
@@ -26,11 +36,9 @@ object ChatApi {
     ) {
         executor.execute {
             val result = runCatching {
-                require(baseUrl.startsWith("https://")) {
-                    "Configure a trusted HTTPS JARVIS_API_BASE_URL before connecting."
-                }
+                val normalizedBaseUrl = validateBaseUrl(baseUrl)
                 require(bearerToken.isNotBlank()) { "Save your JARVIS backend access token in Settings." }
-                val endpoint = baseUrl.trimEnd('/') + "/chat"
+                val endpoint = normalizedBaseUrl + "/chat"
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
                     instanceFollowRedirects = false
@@ -106,14 +114,9 @@ object ChatApi {
     ) {
         executor.execute {
             val result = runCatching {
-                val parsed = java.net.URI(baseUrl.trim())
-                require(parsed.scheme.equals("https", ignoreCase = true) &&
-                    !parsed.host.isNullOrBlank() && parsed.userInfo == null &&
-                    parsed.query == null && parsed.fragment == null) {
-                    "Enter a valid HTTPS server URL without credentials, query, or fragment."
-                }
+                val normalizedBaseUrl = validateBaseUrl(baseUrl)
                 require(bearerToken.isNotBlank()) { "Enter the backend access token to test the connection." }
-                val endpoint = baseUrl.trim().trimEnd('/') + "/health/auth"
+                val endpoint = normalizedBaseUrl + "/health/auth"
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     instanceFollowRedirects = false
