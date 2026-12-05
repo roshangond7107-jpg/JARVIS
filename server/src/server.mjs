@@ -209,6 +209,7 @@ export function createJarvisServer({
     }
 
     const brainPlan = createBrainPlan(payload);
+    const shouldUseWebSearch = payload.webSearch || brainPlan.intent === "research";
     const languageInstructions = {
       AUTO: "Detect the language and script the user is using on each turn. Reply naturally in the same language. Understand Hindi, English, and Hinglish, including mixed sentences and mid-conversation language switches. Do not translate unnecessarily.",
       HINDI: "Reply in natural, clear Hindi (Devanagari) by default. Understand English and Hinglish input too; preserve technical terms in English when that is clearer.",
@@ -234,7 +235,7 @@ export function createJarvisServer({
       ].join("\\n\\n"),
       input: payload.messages
     };
-    if (payload.webSearch) {
+    if (shouldUseWebSearch) {
       requestBody.tools = [{ type: "web_search" }];
       requestBody.include = ["web_search_call.action.sources"];
     }
@@ -247,7 +248,7 @@ export function createJarvisServer({
       styleInstructions,
       brainPlan.instructions,
       "Use the supplied conversation history. Be honest about uncertainty.",
-      payload.webSearch
+      shouldUseWebSearch
         ? "Web search is unavailable in this local fallback. Do not claim to have searched the internet or invent citations. Tell the user that online research is temporarily unavailable."
         : ""
     ].filter(Boolean).join("\\n\\n");
