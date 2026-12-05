@@ -330,7 +330,7 @@ fun JarvisHome(
                     title = { Text("Your privacy") },
                     text = {
                         Text(
-                            "Chat history is saved in app-private storage and encrypted using an AES key held by Android Keystore. Existing plain local history is encrypted the next time it is loaded. When a trusted backend is configured, JARVIS sends your latest message and up to 20 recent conversation messages to that server for context. Only connect a server you trust.\n\nVoice input starts only after you tap MIC and grant permission; Android speech recognition may use your device's configured recognition service. Voice replies use your installed text-to-speech engine.\n\nUse CLEAR to delete the conversation saved on this device. Clearing local history does not delete copies already sent to a backend.",
+                            "Chat history and the backend access token are encrypted in app-private storage using keys held by Android Keystore. Existing plain local history is encrypted the next time it is loaded. The backend URL is stored locally as configuration. When a trusted backend is configured, JARVIS sends your latest message and up to 20 recent conversation messages to that server for context. Only connect a server you trust.\n\nVoice input starts only after you tap MIC and grant permission; Android speech recognition may use your device's configured recognition service. Voice replies use your installed text-to-speech engine.\n\nUse CLEAR to delete the conversation saved on this device. Clearing local history does not delete copies already sent to a backend.",
                             color = Muted
                         )
                     },
