@@ -139,6 +139,10 @@ export function createJarvisServer({
       });
     }
     if (req.method === "GET" && req.url === "/health/auth") {
+      const clientAddress = req.socket.remoteAddress ?? "unknown";
+      if (!allowRequest(clientAddress, clock())) {
+        return json(res, 429, { error: "Too many requests. Please wait and retry." });
+      }
       if (!hasStrongClientToken(env.JARVIS_CLIENT_TOKEN)) {
         return json(res, 503, { error: "Server authentication is not configured." });
       }
@@ -157,6 +161,10 @@ export function createJarvisServer({
       return json(res, 404, { error: "Not found." });
     }
 
+    const clientAddress = req.socket.remoteAddress ?? "unknown";
+    if (!allowRequest(clientAddress, clock())) {
+      return json(res, 429, { error: "Too many requests. Please wait and retry." });
+    }
     if (!hasStrongClientToken(env.JARVIS_CLIENT_TOKEN)) {
       return json(res, 503, { error: "Server authentication is not configured." });
     }
@@ -164,11 +172,6 @@ export function createJarvisServer({
     const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
     if (!safeTokenEqual(env.JARVIS_CLIENT_TOKEN, suppliedToken)) {
       return json(res, 401, { error: "Unauthorized." });
-    }
-
-    const clientAddress = req.socket.remoteAddress ?? "unknown";
-    if (!allowRequest(clientAddress, clock())) {
-      return json(res, 429, { error: "Too many requests. Please wait and retry." });
     }
 
     if (!env.OPENAI_API_KEY) {
