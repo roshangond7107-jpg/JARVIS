@@ -3,6 +3,7 @@ package com.jarvis.assistant.ui
 import com.jarvis.assistant.ChatMessage
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +24,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -54,8 +61,10 @@ fun JarvisHome(
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
     onMicClick: () -> Unit,
-    onSpeakClick: () -> Unit
+    onSpeakClick: () -> Unit,
+    onClearHistory: () -> Unit
 ) {
+    var showClearDialog by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink,
         surface = Panel,
@@ -74,7 +83,19 @@ fun JarvisHome(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("JARVIS", color = Color(0xFFEAF4FA), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp)
-                    Text("PERSONAL AI", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (messages.isNotEmpty() && !sending) {
+                            Text(
+                                "CLEAR",
+                                modifier = Modifier.clickable { showClearDialog = true }.padding(6.dp),
+                                color = Muted,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.2.sp
+                            )
+                        }
+                        Text("PERSONAL AI", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
+                    }
                 }
 
                 Text(if (listening) "LISTENING" else if (sending) "PROCESSING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
@@ -193,6 +214,25 @@ fun JarvisHome(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text("Independent Android assistant · Early build", color = Color(0xFF56687C), fontSize = 10.sp)
+            }
+            if (showClearDialog) {
+                AlertDialog(
+                    onDismissRequest = { showClearDialog = false },
+                    title = { Text("Clear conversation?") },
+                    text = { Text("This permanently clears the chat history saved on this device. This cannot be undone.") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            showClearDialog = false
+                            onClearHistory()
+                        }) { Text("Clear chat", color = Cyan) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showClearDialog = false }) { Text("Cancel") }
+                    },
+                    containerColor = Panel,
+                    titleContentColor = Color(0xFFEAF4FA),
+                    textContentColor = Muted
+                )
             }
         }
     }
