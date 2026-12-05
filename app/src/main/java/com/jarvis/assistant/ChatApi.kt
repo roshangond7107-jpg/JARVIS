@@ -30,6 +30,8 @@ object ChatApi {
         baseUrl: String,
         message: String,
         webSearch: Boolean = false,
+        languageMode: String = "AUTO",
+        conversationMode: String = "NORMAL",
         bearerToken: String,
         history: List<ChatMessage> = emptyList(),
         onResult: (Result<String>) -> Unit
@@ -68,6 +70,8 @@ object ChatApi {
                         .put("message", message)
                         .put("messages", messages)
                         .put("webSearch", webSearch)
+                        .put("languageMode", languageMode)
+                        .put("conversationMode", conversationMode)
                         .toString()
                     connection.outputStream.use { output ->
                         output.write(payload.toByteArray(StandardCharsets.UTF_8))
