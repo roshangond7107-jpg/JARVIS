@@ -74,7 +74,17 @@ object ChatApi {
                         check(output.length <= 64 * 1024) { "The JARVIS server response was too large." }
                         output.toString()
                     }.orEmpty()
-                    check(status in 200..299) { "JARVIS server returned HTTP $status." }
+                    if (status !in 200..299) {
+                        val detail = when (status) {
+                            401, 403 -> "The JARVIS server rejected its credentials or access policy."
+                            404 -> "The JARVIS /chat endpoint was not found. Check the server URL."
+                            408, 504 -> "The JARVIS server timed out. Please try again."
+                            429 -> "JARVIS is receiving too many requests. Wait a moment and retry."
+                            in 500..599 -> "The JARVIS server is temporarily unavailable. Please try again later."
+                            else -> "JARVIS server returned HTTP $status."
+                        }
+                        error(detail)
+                    }
                     val reply = JSONObject(body).optString("reply").trim()
                     check(reply.isNotEmpty()) { "The JARVIS server returned an empty reply." }
                     reply
