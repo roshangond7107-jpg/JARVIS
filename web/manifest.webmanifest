@@ -1,0 +1,11 @@
+{
+  "name": "JARVIS Assistant",
+  "short_name": "JARVIS",
+  "description": "A private browser workspace for the JARVIS assistant.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070d16",
+  "theme_color": "#070d16",
+  "icons": []
+}
