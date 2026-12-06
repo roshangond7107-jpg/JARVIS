@@ -1,4 +1,4 @@
-name: Deploy JARVIS web preview
+name: Build JARVIS browser preview
 
 on:
   push:
@@ -18,22 +18,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  package:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+      - name: Validate browser app files
+        run: |
+          test -s web/index.html
+          test -s web/manifest.webmanifest
+          test -s web/sw.js
+          node --check <(sed -n '/^<script>$/,/^<\/script>$/p' web/index.html | sed '1d;$d')
+      - name: Package browser preview
+        uses: actions/upload-artifact@v4
         with:
-          enablement: true
-      - name: Upload web app
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: "web"
-      - name: Deploy web app
-        id: deployment
-        uses: actions/deploy-pages@v4
+          name: jarvis-web-preview
+          path: web/
+          if-no-files-found: error
+      - name: Explain live deployment prerequisite
+        run: |
+          echo "::notice title=GitHub Pages needs one-time owner setup::The connected automation cannot enable Pages for this repository. Once Pages is enabled by the repository owner, live deployment can be restored."
