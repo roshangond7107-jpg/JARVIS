@@ -28,7 +28,11 @@ jobs:
           test -s web/index.html
           test -s web/manifest.webmanifest
           test -s web/sw.js
-          node --check <(sed -n '/^<script>$/,/^<\/script>$/p' web/index.html | sed '1d;$d')
+          sed -n '/^<script>$/,/^<\\/script>$/p' web/index.html | sed '1d;$d' > /tmp/jarvis-web-inline.js
+          node --check /tmp/jarvis-web-inline.js
+          node --check web/sw.js
+          node -e 'JSON.parse(require("node:fs").readFileSync("web/manifest.webmanifest", "utf8"))'
+          node web/test.mjs
       - name: Package browser preview
         uses: actions/upload-artifact@v4
         with:
