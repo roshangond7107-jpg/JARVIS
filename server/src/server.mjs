@@ -150,6 +150,23 @@ export function createJarvisServer({
   const allowRequest = createRateLimiter();
 
   const server = http.createServer(async (req, res) => {
+    const origin = req.headers.origin;
+    const allowedOrigins = String(env.JARVIS_ALLOWED_ORIGINS || "https://roshangond7107-jpg.github.io")
+      .split(",").map((value) => value.trim()).filter(Boolean);
+    const originAllowed = !origin || allowedOrigins.includes("*") || allowedOrigins.includes(origin);
+    if (!originAllowed) return json(res, 403, { error: "This browser origin is not allowed." });
+    if (origin) {
+      res.setHeader("Access-Control-Allow-Origin", allowedOrigins.includes("*") ? "*" : origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+      res.setHeader("Access-Control-Max-Age", "600");
+    }
+    if (req.method === "OPTIONS") {
+      if (!origin) return json(res, 400, { error: "A browser origin is required for preflight." });
+      res.writeHead(204);
+      return res.end();
+    }
     if (req.method === "GET" && req.url === "/health") {
       return json(res, 200, {
         ok: true,
