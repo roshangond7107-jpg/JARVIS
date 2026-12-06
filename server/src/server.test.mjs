@@ -419,3 +419,54 @@ test("rejects unapproved browser origins", async () => {
     assert.equal(response.status, 403);
   });
 });
+
+
+test("rejects chat requests with a non-JSON content type before provider access", async () => {
+  let providerCalled = false;
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: token },
+    fetchImpl: async () => { providerCalled = true; throw new Error("provider must not run"); }
+  }, async (baseUrl) => {
+    const response = await fetch(baseUrl + "/chat", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "text/plain" },
+      body: "hello"
+    });
+    assert.equal(response.status, 415);
+    assert.equal(providerCalled, false);
+  });
+});
+
+test("does not reflect an unapproved origin in CORS headers", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: token, JARVIS_ALLOWED_ORIGINS: "https://trusted.example" }
+  }, async (baseUrl) => {
+    const response = await fetch(baseUrl + "/health", { headers: { Origin: "https://evil.example" } });
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("access-control-allow-origin"), null);
+  });
+});
+
+test("provides consistent skill availability metadata in local-only responses", async () => {
+  const token = "client-secret-0123456789abcdef0123456789abcdef";
+  await withServer({
+    env: { JARVIS_CLIENT_TOKEN: token, OLLAMA_MODEL: "tiny-test-model" },
+    fetchImpl: async () => ({
+      ok: true, status: 200,
+      json: async () => ({ message: { content: "Local answer." } })
+    })
+  }, async (baseUrl) => {
+    const response = await fetch(baseUrl + "/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ message: "Set an alarm", messages: [{ role: "user", content: "Set an alarm" }] })
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.skill, "android_action");
+    assert.equal(body.skillAvailable, false);
+    assert.equal(body.requiresConfirmation, true);
+  });
+});
