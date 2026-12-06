@@ -318,7 +318,7 @@ export function createJarvisServer({
         }
       }
       if (ollamaConfigured) {
-        return json(res, 200, { reply: await callOllama(), provider: "local", fallback: false, intent: brainPlan.intent, skill: brainPlan.skill.id });
+        return json(res, 200, { reply: await callOllama(), provider: "local", fallback: false, intent: brainPlan.intent, skill: brainPlan.skill.id, skillAvailable: brainPlan.skill.available, requiresConfirmation: brainPlan.skill.requiresConfirmation });
       }
       return json(res, 503, { error: "No AI provider is configured on this server." });
     } catch (error) {
