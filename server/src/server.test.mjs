@@ -395,3 +395,27 @@ test("Core Brain selects registered skills with explicit capability boundaries",
   assert.deepEqual(deviceSkill.permissions, ["android_action"]);
   assert.equal(SKILLS.research.available, true);
 });
+
+
+test("allows the published JARVIS browser origin through CORS preflight", async () => {
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret-0123456789abcdef0123456789abcdef" }
+  }, async (baseUrl) => {
+    const response = await fetch(baseUrl + "/chat", {
+      method: "OPTIONS",
+      headers: { Origin: "https://roshangond7107-jpg.github.io", "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "authorization,content-type" }
+    });
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get("access-control-allow-origin"), "https://roshangond7107-jpg.github.io");
+    assert.match(response.headers.get("access-control-allow-headers"), /Authorization/i);
+  });
+});
+
+test("rejects unapproved browser origins", async () => {
+  await withServer({
+    env: { OPENAI_API_KEY: "provider-secret", JARVIS_CLIENT_TOKEN: "client-secret-0123456789abcdef0123456789abcdef", JARVIS_ALLOWED_ORIGINS: "https://trusted.example" }
+  }, async (baseUrl) => {
+    const response = await fetch(baseUrl + "/health", { headers: { Origin: "https://untrusted.example" } });
+    assert.equal(response.status, 403);
+  });
+});
