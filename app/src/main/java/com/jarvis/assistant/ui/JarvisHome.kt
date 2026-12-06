@@ -113,6 +113,8 @@ fun JarvisHome(
         Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val compactLayout = maxHeight < 700.dp
+                // A quiet, full-screen reactor sits behind every interactive layer.
+                BackgroundReactor(active = listening || sending || speaking)
                 Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = if (compactLayout) 16.dp else 24.dp, vertical = if (compactLayout) 12.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -170,8 +172,7 @@ fun JarvisHome(
                 Spacer(Modifier.height(8.dp))
                 if (messages.isEmpty()) {
                     Spacer(Modifier.weight(1f))
-                    HolographicCore(active = listening || sending, diameter = if (compactLayout) 156.dp else 218.dp)
-                    Spacer(Modifier.height(if (compactLayout) 12.dp else 22.dp))
+                    Spacer(Modifier.height(if (compactLayout) 8.dp else 14.dp))
                     Text("PERSONAL INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.5.sp)
                     Spacer(Modifier.height(8.dp))
                     Text(if (sending) "Processing." else "At your service.", color = Color(0xFFEAF4FA), fontSize = if (compactLayout) 20.sp else 23.sp, fontWeight = FontWeight.Light)
@@ -207,7 +208,7 @@ fun JarvisHome(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    color = if (message.fromUser) Color(0xFF173A4A) else Panel
+                                    color = if (message.fromUser) Color(0xD9173A4A) else Panel.copy(alpha = 0.88f)
                                 ) {
                                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                                         Text(
@@ -247,7 +248,7 @@ fun JarvisHome(
                 }
 
                 Column(
-                    modifier = Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(if (compactLayout) 12.dp else 16.dp)
+                    modifier = Modifier.fillMaxWidth().background(Panel.copy(alpha = 0.92f), RoundedCornerShape(22.dp)).padding(if (compactLayout) 12.dp else 16.dp)
                 ) {
                     BasicTextField(
                         value = transcript,
@@ -440,76 +441,113 @@ fun JarvisHome(
 
 
 @Composable
-private fun HolographicCore(active: Boolean, diameter: androidx.compose.ui.unit.Dp) {
-    val transition = rememberInfiniteTransition(label = "jarvis-core")
-    val rotation by transition.animateFloat(
+private fun BackgroundReactor(active: Boolean) {
+    val transition = rememberInfiniteTransition(label = "jarvis-background-reactor")
+    val outerRotation by transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (active) 4200 else 11000, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = if (active) 26000 else 52000, easing = androidx.compose.animation.core.LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "ring-rotation"
+        label = "outer-ring-rotation"
     )
-    val pulse by transition.animateFloat(
+    val innerRotation by transition.animateFloat(
+        initialValue = 360f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (active) 19000 else 39000, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "inner-ring-rotation"
+    )
+    val breathe by transition.animateFloat(
         initialValue = 0.94f,
-        targetValue = if (active) 1.08f else 1.025f,
-        animationSpec = infiniteRepeatable(tween(if (active) 850 else 2200), RepeatMode.Reverse),
-        label = "core-pulse"
+        targetValue = if (active) 1.015f else 0.985f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (active) 1800 else 5200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "reactor-breathe"
     )
-    Canvas(Modifier.size(diameter)) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.minDimension / 2f
+
+    Canvas(Modifier.fillMaxSize()) {
+        val center = Offset(size.width * 0.5f, size.height * 0.47f)
+        val radius = minOf(size.width * 0.47f, size.height * 0.285f)
+        val glowRadius = radius * 1.35f
+
+        // Diffused light is deliberately restrained so text and controls stay dominant.
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x5538D9F4), Color(0x1A24A5C7), Color.Transparent),
+                colors = listOf(
+                    Color(0x182D9EB8),
+                    Color(0x10216D88),
+                    Color(0x07163A50),
+                    Color.Transparent
+                ),
                 center = center,
-                radius = radius
+                radius = glowRadius
             ),
-            radius = radius,
+            radius = glowRadius,
             center = center
         )
-        drawCircle(Color(0x3354DDF3), radius * 0.82f, center, style = Stroke(1.2.dp.toPx()))
-        drawCircle(Color(0x6654DDF3), radius * 0.68f, center, style = Stroke(1.dp.toPx()))
-        drawCircle(Color(0xAA5EDDF2), radius * 0.52f, center, style = Stroke(1.4.dp.toPx()))
+
+        drawCircle(Color(0x183D9BB0), radius * 0.98f, center, style = Stroke(1.0.dp.toPx()))
+        drawCircle(Color(0x223D9BB0), radius * 0.83f, center, style = Stroke(0.85.dp.toPx()))
+        drawCircle(Color(0x1F70C9D8), radius * 0.68f, center, style = Stroke(1.0.dp.toPx()))
+        drawCircle(Color(0x183D9BB0), radius * 0.48f * breathe, center, style = Stroke(0.8.dp.toPx()))
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0x183CA8BC), Color(0x0B1B637D), Color.Transparent),
+                center = center,
+                radius = radius * 0.52f
+            ),
+            radius = radius * 0.52f,
+            center = center
+        )
+
         drawArc(
-            color = Color(0xFF8AF2FF),
-            startAngle = rotation,
-            sweepAngle = 92f,
+            color = Color(0x4474C9D8),
+            startAngle = outerRotation,
+            sweepAngle = 76f,
             useCenter = false,
-            topLeft = Offset(center.x - radius * 0.82f, center.y - radius * 0.82f),
-            size = androidx.compose.ui.geometry.Size(radius * 1.64f, radius * 1.64f),
-            style = Stroke(2.2.dp.toPx())
+            topLeft = Offset(center.x - radius * 0.98f, center.y - radius * 0.98f),
+            size = androidx.compose.ui.geometry.Size(radius * 1.96f, radius * 1.96f),
+            style = Stroke(1.25.dp.toPx())
         )
         drawArc(
-            color = Color(0x8874DFF2),
-            startAngle = rotation * -0.7f,
-            sweepAngle = 138f,
+            color = Color(0x385DADBF),
+            startAngle = outerRotation + 155f,
+            sweepAngle = 42f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius * 0.83f, center.y - radius * 0.83f),
+            size = androidx.compose.ui.geometry.Size(radius * 1.66f, radius * 1.66f),
+            style = Stroke(1.0.dp.toPx())
+        )
+        drawArc(
+            color = Color(0x3A8BD4E0),
+            startAngle = innerRotation,
+            sweepAngle = 104f,
             useCenter = false,
             topLeft = Offset(center.x - radius * 0.68f, center.y - radius * 0.68f),
             size = androidx.compose.ui.geometry.Size(radius * 1.36f, radius * 1.36f),
-            style = Stroke(1.5.dp.toPx())
+            style = Stroke(1.0.dp.toPx())
         )
+
+        // Fine precision marks: sparse and low contrast, not a dense HUD.
         for (i in 0 until 48) {
-            val angle = Math.toRadians((i * 7.5 + rotation).toDouble())
-            val inner = radius * 0.88f
-            val outer = if (i % 4 == 0) radius * 0.98f else radius * 0.925f
+            val angle = Math.toRadians((i * 7.5 + outerRotation).toDouble())
+            val inner = radius * 0.91f
+            val outer = if (i % 6 == 0) radius * 0.975f else radius * 0.935f
             drawLine(
-                color = Color(0x8879E7F6),
+                color = if (i % 6 == 0) Color(0x4477C6D5) else Color(0x225E9EAE),
                 start = Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner),
                 end = Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer),
-                strokeWidth = if (i % 4 == 0) 1.5.dp.toPx() else 0.7.dp.toPx()
+                strokeWidth = if (i % 6 == 0) 1.0.dp.toPx() else 0.65.dp.toPx()
             )
         }
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xFFE8FFFF), Color(0xFF72E9F7), Color(0xFF1C718F), Color(0xFF0B263D)),
-                center = center,
-                radius = radius * 0.48f * pulse
-            ),
-            radius = radius * 0.43f * pulse,
-            center = center
-        )
-        drawCircle(Color(0xFFBDFBFF), radius * 0.11f * pulse, center, style = Stroke(1.3.dp.toPx()))
+
+        drawCircle(Color(0x1C8BD4E0), radius * 0.12f * breathe, center, style = Stroke(0.9.dp.toPx()))
+        drawCircle(Color(0x1494D8E3), radius * 0.035f, center)
     }
 }
