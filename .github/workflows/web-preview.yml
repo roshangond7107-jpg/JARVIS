@@ -28,7 +28,7 @@ jobs:
           test -s web/index.html
           test -s web/manifest.webmanifest
           test -s web/sw.js
-          sed -n '/^<script>$/,/^<\\/script>$/p' web/index.html | sed '1d;$d' > /tmp/jarvis-web-inline.js
+          sed -n '/^<script>$/,/^<\/script>$/p' web/index.html | sed '1d;$d' > /tmp/jarvis-web-inline.js
           node --check /tmp/jarvis-web-inline.js
           node --check web/sw.js
           node -e 'JSON.parse(require("node:fs").readFileSync("web/manifest.webmanifest", "utf8"))'
