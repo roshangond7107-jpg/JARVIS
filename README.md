@@ -71,3 +71,10 @@ Voice input currently starts only after the user taps the microphone and grants 
 JARVIS now has a provider-independent Core Brain module in `server/src/brain.mjs`. It classifies incoming requests into conversation, research, explanation, planning, or device-action intent and creates a response/execution plan before a cloud or local model is called. The plan carries context-use rules, honest capability reporting, privacy constraints, and confirmation requirements for consequential device actions. This is JARVIS-owned orchestration logic; it is not a claim that the app contains a human-level model or that device actions are already connected.
 
 The Core Brain is designed to grow through versioned skills and memory services. Cloud models and Ollama are optional language engines behind it. If no provider is configured, the app still needs a connected backend and model to generate open-ended natural-language answers; the intent planner itself is not a substitute for a language model.
+
+
+## Browser preview
+
+A browser-based JARVIS interface is available in `web/`. GitHub Actions deploys it to GitHub Pages whenever files under `web/` change on `main`. Enable **Settings → Pages → Build and deployment → Source: GitHub Actions** once in the repository to publish it. The expected project URL is `https://roshangond7107-jpg.github.io/JARVIS/`.
+
+The web client requires a separately deployed HTTPS JARVIS backend. It does not contain provider API keys. Enter the backend base URL and JARVIS client token in the Connection dialog; these are kept in the current browser tab only. Browser origins are restricted by `JARVIS_ALLOWED_ORIGINS`, a comma-separated server environment variable. By default the backend permits the JARVIS GitHub Pages origin. Set the variable explicitly if you use a different web host.
