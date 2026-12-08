@@ -63,3 +63,21 @@ Configure secrets and expose the service behind HTTPS.
 
 ## Production limitations
 The rate limiter is in-memory and per process; it resets on restart and is not shared between instances. Public deployment needs edge/shared rate limiting, monitoring, usage limits, and token rotation. This repository is a deployable backend foundation, not a deployed service. No provider key or live backend URL is included.
+
+## Start local AI on a Windows laptop (no provider API key)
+
+This is the zero-provider-key development path. Install Node.js 20+, install Ollama, and download a small model once (the launcher prefers `qwen2.5:1.5b`):
+
+```powershell
+ollama pull qwen2.5:1.5b
+```
+
+From the repository's `server` folder, start JARVIS:
+
+```powershell
+node start-local.mjs
+```
+
+The launcher checks Ollama, selects an installed model, generates a fresh 256-bit client token for that run, and binds the backend to `127.0.0.1` only. Keep the terminal open. This avoids exposing an unauthenticated model server to your Wi-Fi or the public internet. The token is printed in the terminal; keep it private. Restarting the launcher creates a new token.
+
+**Important Android limitation:** this loopback endpoint is for laptop-side backend testing only. Android requires a trusted HTTPS URL, and `127.0.0.1` on the phone means the phone itself, not the laptop. Do not change the Android HTTPS requirement or expose Ollama's port. Connecting the phone needs a separately configured authenticated HTTPS tunnel or private-network HTTPS gateway; this launcher deliberately does not create a public tunnel automatically.
