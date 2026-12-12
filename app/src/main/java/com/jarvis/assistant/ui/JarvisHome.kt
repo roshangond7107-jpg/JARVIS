@@ -93,6 +93,7 @@ fun JarvisHome(
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
     onResearchClick: () -> Unit,
+    onOpenNeetCalculator: () -> Unit,
     onMicClick: () -> Unit,
     onSpeakClick: () -> Unit,
     onClearHistory: () -> Unit,
@@ -109,6 +110,7 @@ fun JarvisHome(
     var showBackendDialog by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(false) }
     var showNotes by remember { mutableStateOf(false) }
+    var showNeetCalculator by remember { mutableStateOf(false) }
     var noteDraft by remember { mutableStateOf("") }
     var backendUrlDraft by remember { mutableStateOf(backendUrl) }
     var backendTokenDraft by remember { mutableStateOf("") }
@@ -369,7 +371,7 @@ fun JarvisHome(
                 }
                 }
             }
-            if (showNotes) {
+            if (showNeetCalculator) NeetScientificCalculatorDialog(onDismiss = { showNeetCalculator = false })\n            if (showNotes) {
                 AlertDialog(
                     onDismissRequest = { showNotes = false; noteDraft = "" },
                     title = { Text("Quick notes") },
