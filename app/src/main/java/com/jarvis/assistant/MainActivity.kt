@@ -305,6 +305,28 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        if (spokenCommand in setOf("show notes", "list notes", "my notes", "मेरे नोट्स दिखाओ", "नोट्स दिखाओ")) {
+            val notesReply = if (quickNotes.isEmpty()) {
+                "You don't have any saved quick notes yet. Say: note followed by your note."
+            } else {
+                "YOUR SAVED NOTES (stored on this device)\\n\\n" +
+                    quickNotes.mapIndexed { index, note -> "${index + 1}. $note" }.joinToString("\\n")
+            }
+            finishLocalCommand(notesReply)
+            return
+        }
+        if (spokenCommand.startsWith("delete note ")) {
+            val index = spokenCommand.substringAfter("delete note ").trim().toIntOrNull()
+            if (index == null || index !in 1..quickNotes.size) {
+                finishLocalCommand("Choose a note number from 1 to ${quickNotes.size}.")
+            } else {
+                val removed = quickNotes.removeAt(index - 1)
+                LocalConversationStore.saveQuickNotes(this, quickNotes)
+                finishLocalCommand("Deleted note $index: $removed")
+            }
+            return
+        }
+
         if (spokenCommand.startsWith("learn from wikipedia ")) {
             val topic = cleanMessage.substringAfter("learn from wikipedia", "").trim()
             if (topic.isBlank()) {
