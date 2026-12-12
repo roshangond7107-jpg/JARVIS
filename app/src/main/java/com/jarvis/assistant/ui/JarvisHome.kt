@@ -67,6 +67,7 @@ private val Panel = Color(0xFF151018)
 private val Cyan = Color(0xFFE35B70)
 private val Muted = Color(0xFF91828D)
 private val CrimsonGlow = Color(0xFF8F233D)
+private val CrimsonPanel = Color(0xFF24111A)
 
 @Composable
 private fun QuickLaunchTile(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -79,6 +80,22 @@ private fun QuickLaunchTile(title: String, subtitle: String, modifier: Modifier 
     }
 }
 
+
+@Composable
+private fun NavigationDockItem(label: String, glyph: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(13.dp),
+        color = if (selected) CrimsonGlow.copy(alpha = 0.34f) else Panel.copy(alpha = 0.82f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Cyan.copy(alpha = 0.55f) else CrimsonGlow.copy(alpha = 0.18f))
+    ) {
+        Column(modifier = Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(glyph, color = if (selected) Color(0xFFFFA0AF) else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = if (selected) Color(0xFFFFA0AF) else Muted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+        }
+    }
+}
 
 @Composable
 fun JarvisHome(
@@ -125,6 +142,9 @@ fun JarvisHome(
     var showControls by remember { mutableStateOf(false) }
     var showNotes by remember { mutableStateOf(false) }
     var showNeetCalculator by remember { mutableStateOf(false) }
+    var showToolsDialog by remember { mutableStateOf(false) }
+    var showBrainDialog by remember { mutableStateOf(false) }
+    var selectedDock by remember { mutableStateOf("HOME") }
     var noteDraft by remember { mutableStateOf("") }
     var backendUrlDraft by remember { mutableStateOf(backendUrl) }
     var backendTokenDraft by remember { mutableStateOf("") }
@@ -226,7 +246,7 @@ fun JarvisHome(
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
                                 Surface(onClick = { onLanguageModeChange(option) }, shape = RoundedCornerShape(8.dp),
-                                    color = if (languageMode == option) Color(0xFF174456) else Color(0xFF172331)) {
+                                    color = if (languageMode == option) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                                     Text(option, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
                                         color = if (languageMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 }
@@ -310,7 +330,7 @@ fun JarvisHome(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    color = if (message.fromUser) Color(0xD9173A4A) else Panel.copy(alpha = 0.88f)
+                                    color = if (message.fromUser) Color(0xD92A1420) else Panel.copy(alpha = 0.88f)
                                 ) {
                                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                                         Text(
@@ -349,6 +369,14 @@ fun JarvisHome(
                     }
                 }
 
+                Row(modifier = Modifier.fillMaxWidth().background(Color(0x99130D13), RoundedCornerShape(18.dp)).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    NavigationDockItem("HOME", "⌂", selectedDock == "HOME", Modifier.weight(1f)) { selectedDock = "HOME"; showControls = false }
+                    NavigationDockItem("BRAIN", "◉", selectedDock == "BRAIN", Modifier.weight(1f)) { selectedDock = "BRAIN"; showBrainDialog = true }
+                    NavigationDockItem("TOOLS", "✦", selectedDock == "TOOLS", Modifier.weight(1f)) { selectedDock = "TOOLS"; showToolsDialog = true }
+                    NavigationDockItem("MEMORY", "▤", selectedDock == "MEMORY", Modifier.weight(1f)) { selectedDock = "MEMORY"; showNotes = true }
+                    NavigationDockItem("SETTINGS", "⚙", selectedDock == "SETTINGS", Modifier.weight(1f)) { selectedDock = "SETTINGS"; showControls = true }
+                }
+                Spacer(Modifier.height(8.dp))
                 Column(
                     modifier = Modifier.fillMaxWidth().background(Panel.copy(alpha = 0.92f), RoundedCornerShape(22.dp)).padding(if (compactLayout) 12.dp else 16.dp)
                 ) {
@@ -379,7 +407,7 @@ fun JarvisHome(
                                 onClick = onSpeakClick,
                                 enabled = !sending,
                                 shape = CircleShape,
-                                color = if (sending) Color(0xFF172331) else Color(0xFF1B3545)
+                                color = if (sending) Color(0xFF172331) else CrimsonGlow.copy(alpha = 0.48f)
                             ) {
                                 Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
                                     Text(if (speaking) "STOP" else "SAY", color = if (speaking) Color(0xFFFFA8A8) else Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -389,7 +417,7 @@ fun JarvisHome(
                                 onClick = { if (!sending) onSend(transcript) },
                                 enabled = !sending,
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (sending) Color(0xFF526A75) else Cyan
+                                color = if (sending) Color(0xFF62404A) else Cyan
                             ) {
                                 Box(Modifier.padding(horizontal = 15.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
                                     Text(if (sending) "WAIT" else "SEND", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -411,6 +439,39 @@ fun JarvisHome(
                     }
                 }
                 }
+            }
+            if (showToolsDialog) {
+                AlertDialog(
+                    onDismissRequest = { showToolsDialog = false },
+                    title = { Text("TOOLS HUB") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("Choose a built-in JARVIS tool.", color = Muted, fontSize = 11.sp)
+                            TextButton(onClick = { showToolsDialog = false; showNeetCalculator = true }) { Text("SCIENTIFIC CALCULATOR", color = Cyan) }
+                            TextButton(onClick = { showToolsDialog = false; onNeetKnowledgeClick() }) { Text("NEET KNOWLEDGE LIBRARY", color = Cyan) }
+                            TextButton(onClick = { showToolsDialog = false; onResearchClick() }) { Text("RESEARCH", color = Cyan) }
+                            TextButton(onClick = { showToolsDialog = false; showNotes = true }) { Text("QUICK NOTES", color = Cyan) }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showToolsDialog = false }) { Text("CLOSE", color = Muted) } },
+                    containerColor = Panel, titleContentColor = Color(0xFFEAF4FA), textContentColor = Muted
+                )
+            }
+            if (showBrainDialog) {
+                AlertDialog(
+                    onDismissRequest = { showBrainDialog = false },
+                    title = { Text("JARVIS BRAIN") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("SYSTEM STATUS  ·  $brainStatus", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Offline tools and the locally indexed knowledge library work on this device. Open-ended AI reasoning requires a configured compatible backend; this screen does not imply a full language model is installed locally.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                            Text(if (backendTokenConfigured) "A backend is configured." else "No backend connection is configured.", color = Muted, fontSize = 11.sp)
+                            TextButton(onClick = { showBrainDialog = false; backendUrlDraft = backendUrl; backendTokenDraft = ""; showBackendDialog = true }) { Text("BACKEND CONNECTION", color = Cyan) }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showBrainDialog = false }) { Text("DONE", color = Muted) } },
+                    containerColor = Panel, titleContentColor = Color(0xFFEAF4FA), textContentColor = Muted
+                )
             }
             if (showNeetCalculator) NeetScientificCalculatorDialog(onDismiss = { showNeetCalculator = false })
             if (showNotes) {
@@ -596,9 +657,9 @@ private fun BackgroundReactor(active: Boolean) {
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    Color(0x182D9EB8),
-                    Color(0x10216D88),
-                    Color(0x07163A50),
+                    Color(0x188F233D),
+                    Color(0x108F233D),
+                    Color(0x078F233D),
                     Color.Transparent
                 ),
                 center = center,
@@ -608,13 +669,13 @@ private fun BackgroundReactor(active: Boolean) {
             center = center
         )
 
-        drawCircle(Color(0x183D9BB0), radius * 0.98f, center, style = Stroke(1.0.dp.toPx()))
-        drawCircle(Color(0x223D9BB0), radius * 0.83f, center, style = Stroke(0.85.dp.toPx()))
-        drawCircle(Color(0x1F70C9D8), radius * 0.68f, center, style = Stroke(1.0.dp.toPx()))
+        drawCircle(Color(0x188F233D), radius * 0.98f, center, style = Stroke(1.0.dp.toPx()))
+        drawCircle(Color(0x228F233D), radius * 0.83f, center, style = Stroke(0.85.dp.toPx()))
+        drawCircle(Color(0x1FDF6078), radius * 0.68f, center, style = Stroke(1.0.dp.toPx()))
         drawCircle(Color(0x183D9BB0), radius * 0.48f * breathe, center, style = Stroke(0.8.dp.toPx()))
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0x183CA8BC), Color(0x0B1B637D), Color.Transparent),
+                colors = listOf(Color(0x188F233D), Color(0x0B8F233D), Color.Transparent),
                 center = center,
                 radius = radius * 0.52f
             ),
@@ -623,7 +684,7 @@ private fun BackgroundReactor(active: Boolean) {
         )
 
         drawArc(
-            color = Color(0x4474C9D8),
+            color = Color(0x44F08096),
             startAngle = outerRotation,
             sweepAngle = 76f,
             useCenter = false,
@@ -632,7 +693,7 @@ private fun BackgroundReactor(active: Boolean) {
             style = Stroke(1.25.dp.toPx())
         )
         drawArc(
-            color = Color(0x385DADBF),
+            color = Color(0x38D85A73),
             startAngle = outerRotation + 155f,
             sweepAngle = 42f,
             useCenter = false,
@@ -641,7 +702,7 @@ private fun BackgroundReactor(active: Boolean) {
             style = Stroke(1.0.dp.toPx())
         )
         drawArc(
-            color = Color(0x3A8BD4E0),
+            color = Color(0x3AF08096),
             startAngle = innerRotation,
             sweepAngle = 104f,
             useCenter = false,
@@ -656,15 +717,15 @@ private fun BackgroundReactor(active: Boolean) {
             val inner = radius * 0.91f
             val outer = if (i % 6 == 0) radius * 0.975f else radius * 0.935f
             drawLine(
-                color = if (i % 6 == 0) Color(0x4477C6D5) else Color(0x225E9EAE),
+                color = if (i % 6 == 0) Color(0x44F08096) else Color(0x22B84B63),
                 start = Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner),
                 end = Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer),
                 strokeWidth = if (i % 6 == 0) 1.0.dp.toPx() else 0.65.dp.toPx()
             )
         }
 
-        drawCircle(Color(0x1C8BD4E0), radius * 0.12f * breathe, center, style = Stroke(0.9.dp.toPx()))
-        drawCircle(Color(0x1494D8E3), radius * 0.035f, center)
+        drawCircle(Color(0x1CF08096), radius * 0.12f * breathe, center, style = Stroke(0.9.dp.toPx()))
+        drawCircle(Color(0x14F08096), radius * 0.035f, center)
     }
 }
 
@@ -695,10 +756,10 @@ private fun VoiceReactor(
         label = "reactor-pulse"
     )
     val accent = when (state) {
-        "LISTENING" -> Color(0xFF54D6FF)
-        "THINKING" -> Color(0xFFFFB86B)
+        "LISTENING" -> Color(0xFFFF718A)
+        "THINKING" -> Color(0xFFFFA0AF)
         "SPEAKING" -> Color(0xFFFF557D)
-        else -> Color(0xFF8B9DB3)
+        else -> Color(0xFF9A8992)
     }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
@@ -716,7 +777,7 @@ private fun VoiceReactor(
                     drawCircle(accent.copy(alpha = 0.10f), radius = base * 1.72f * pulse, center = center)
                     drawCircle(accent.copy(alpha = 0.20f), radius = base * 1.40f, center = center, style = Stroke(width = 1.2.dp.toPx()))
                     drawCircle(accent.copy(alpha = 0.55f), radius = base * 1.12f * pulse, center = center, style = Stroke(width = 1.4.dp.toPx()))
-                    drawCircle(Color(0xFF111E2B), radius = base, center = center)
+                    drawCircle(Color(0xFF1A1017), radius = base, center = center)
                     drawCircle(accent.copy(alpha = 0.82f), radius = base * 0.72f, center = center, style = Stroke(width = 2.dp.toPx()))
                     drawCircle(accent.copy(alpha = 0.18f), radius = base * 0.48f, center = center)
                     val bars = 9
