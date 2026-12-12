@@ -49,6 +49,9 @@ class OfflineAssistantTest {
         assertEquals("Percentage change: 25% decrease", OfflineAssistant.handle("change percent 100 75"))
         val invalid = OfflineAssistant.handle("change percent 0 100") ?: ""
         org.junit.Assert.assertTrue(invalid.startsWith("Try: change percent"))
+        org.junit.Assert.assertTrue((OfflineAssistant.handle("compound interest 1000 nope 2") ?: "").startsWith("Try: compound interest"))
+        org.junit.Assert.assertTrue((OfflineAssistant.handle("change percent 80 nope") ?: "").startsWith("Try: change percent"))
+        org.junit.Assert.assertTrue((OfflineAssistant.handle("simple interest 1000 nope 2") ?: "").startsWith("Try: simple interest"))
     }
 
     @Test
@@ -58,6 +61,6 @@ class OfflineAssistantTest {
         assertEquals("750 ML = 0.75 L", OfflineAssistant.handle("convert 750 ml to liters"))
         assertEquals("2 H = 120 MIN", OfflineAssistant.handle("convert 2 hours to minutes"))
         assertEquals("20 C = 68 F", OfflineAssistant.handle("convert 20 c to f"))
-        assertEquals("1000 G = 1 KG", OfflineAssistant.handle("convert 1000 g to kg"))
+        assertEquals("1,000 G = 1 KG", OfflineAssistant.handle("convert 1000 g to kg"))
     }
 }
