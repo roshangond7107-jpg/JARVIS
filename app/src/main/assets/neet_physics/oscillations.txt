@@ -1,0 +1,29 @@
+CLASS 11 PHYSICS | OSCILLATIONS | SOURCE: USER-SUPPLIED NCERT CHAPTER 13 (2026-27)
+
+PERIODIC AND OSCILLATORY MOTION
+Periodic motion repeats after a fixed time interval. The smallest repeat interval is the period T; frequency f = 1/T and angular frequency ω = 2πf = 2π/T. SI units: T in seconds, f in hertz, ω in rad s−1. Oscillatory motion is to-and-fro motion about an equilibrium (mean) position. Every oscillatory motion is periodic, but not every periodic motion is oscillatory; uniform circular motion is periodic but not to-and-fro about a mean position.
+
+SIMPLE HARMONIC MOTION (SHM)
+SHM is oscillatory motion in which restoring force (and acceleration) is directly proportional to displacement from the mean position and directed towards it: F = -kx and a = -ω²x. The minus sign indicates the restoring direction. For a mass-spring system, ω = √(k/m), T = 2π√(m/k), and f = (1/2π)√(k/m). The ideal period does not depend on amplitude.
+
+DISPLACEMENT, VELOCITY AND ACCELERATION
+A standard displacement expression is x(t) = A cos(ωt + φ) or A sin(ωt + φ), depending on initial conditions. A is amplitude (maximum displacement) and φ is phase constant. Velocity v = dx/dt; for x=A cos(ωt+φ), v = -Aω sin(ωt+φ). Acceleration a = -ω²x. Maximum speed at mean position: vmax = Aω. Speed is zero at extreme positions. Maximum acceleration magnitude at extremes: amax = Aω². The phase determines the state at a particular time.
+
+ENERGY IN SHM
+For an ideal spring oscillator, total mechanical energy E = (1/2)kA² = (1/2)mω²A² and remains constant. Potential energy U = (1/2)kx². Kinetic energy K = (1/2)k(A²-x²). At the mean position, K is maximum and U is minimum; at extremes, K=0 and U is maximum. At x=±A/√2, K=U. Energy continually exchanges between kinetic and potential forms.
+
+UNIFORM CIRCULAR MOTION CONNECTION
+The projection of uniform circular motion on any diameter executes SHM. The radius of the circle corresponds to amplitude; angular speed corresponds to SHM angular frequency. This provides a geometric way to understand sinusoidal displacement and phase.
+
+SIMPLE PENDULUM
+A simple pendulum consists of a point mass (bob) suspended by a light, inextensible string of length L. For small angular displacement, restoring torque gives approximate SHM. Its period T = 2π√(L/g), independent of bob mass and approximately independent of amplitude only for small oscillations. The period increases with length and decreases as gravitational acceleration increases. For larger amplitudes, the small-angle approximation is not accurate.
+
+DAMPED AND FORCED OSCILLATIONS; RESONANCE
+Real oscillators lose mechanical energy through friction or other resistive forces, so amplitude gradually decreases: damped oscillation. An external periodic force can maintain motion: forced oscillation. Resonance occurs when driving frequency is near the natural frequency, producing a large response; damping limits the amplitude. Do not describe resonance as infinite amplitude in a real system.
+
+COMMON EXAM CHECKS
+1. Keep angular frequency ω distinct from ordinary frequency f.
+2. At x=0, acceleration is zero and speed is maximum.
+3. At x=±A, speed is zero and acceleration magnitude is maximum.
+4. The sign in a=-ω²x always points acceleration toward equilibrium.
+5. Pendulum formula assumes small oscillations and a simple ideal pendulum.
