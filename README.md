@@ -85,3 +85,13 @@ The web client requires a separately deployed HTTPS JARVIS backend. It does not 
 The Android app includes deterministic on-device commands for time/date, arithmetic, supported unit conversions, random numbers/dice/coin tosses, text transforms and checks, UUID generation, date calculations, and percentages. A NEET scientific calculator is integrated into the home screen with DEG/RAD trig, powers, factorial, logarithms, constants, and a Physics/Chemistry/Biology formula reference. These tools do not need the AI backend. Open-ended AI chat still requires a configured backend and model.
 
 The Android CI workflow runs JVM unit tests for offline commands before assembling the debug APK. Background speech recognition availability and behaviour still require testing on a physical device; GitHub Actions cannot verify the phone microphone, recognition provider, or Android OEM background restrictions.
+
+
+
+## Offline NEET learning foundation
+
+The Android app now contains a deterministic 20-pass offline content-analysis pipeline in `OfflineLearningEngine.kt` and a persistent SQLite knowledge store in `OfflineKnowledgeStore.kt`. `OfflineLearningCoordinator.kt` connects the two: supplied chapter text is processed locally, stored on-device, and made searchable later without network access. Reprocessing the same source replaces its previous index rather than duplicating it.
+
+The 20 passes normalize and segment text, identify vocabulary and likely headings, extract definition-style statements and formula-like lines, create source-grounded review prompts, build searchable chunks and term indexes, validate chapter metadata, and report basic quality warnings.
+
+**Important scope:** these passes are deterministic information processing, not 20 rounds of neural-network training. They do not independently discover facts, guarantee NCERT accuracy, or create a complete NCERT library. The phone must already contain the chapter text (for example, as app-bundled permitted learning content or content explicitly imported by the user). A full offline NEET library, dedicated NEET interface, and on-device generative language model are separate future milestones. No internet is used by the learning engine or local knowledge store.
