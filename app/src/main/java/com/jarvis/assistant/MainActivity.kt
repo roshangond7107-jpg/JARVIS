@@ -350,11 +350,26 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 sending.value = false
                 val response = result.getOrElse { error ->
-                    brainStatus.value = "UNAVAILABLE"
-                    val reply = "I couldn't reach the AI service. ${error.message ?: "Please try again."}"
-                    assistantReply.value = reply
-                    conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
-                    persistConversation()
+                    brainStatus.value = "UNAVAILABLE · CHECKING OFFLINE LIBRARY"
+                    Thread {
+                        val hits = if (offlineLearningReady.value) runCatching { offlineLearningCoordinator.search(cleanMessage, 4) }.getOrDefault(emptyList()) else emptyList()
+                        val reply = if (hits.isNotEmpty()) {
+                            "AI SERVICE UNAVAILABLE · OFFLINE NEET KNOWLEDGE\n\n" +
+                                hits.take(3).joinToString("\n\n") { hit ->
+                                    "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]\n" + hit.text.take(720)
+                                } +
+                                "\n\nRetrieved from the on-device study pack. This is not a generated full explanation."
+                        } else {
+                            "I couldn't reach the AI service. ${error.message ?: "Please try again."}\n\nNo matching answer was found in the offline NEET pack."
+                        }
+                        runOnUiThread {
+                            assistantReply.value = reply
+                            brainStatus.value = if (hits.isNotEmpty()) "OFFLINE NEET KNOWLEDGE" else "UNAVAILABLE"
+                            conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
+                            persistConversation()
+                            if (autoSpeakEnabled.value) speakText(reply)
+                        }
+                    }.start()
                     return@runOnUiThread
                 }
                 brainStatus.value = when {
