@@ -55,6 +55,15 @@ object OfflineConversationEngine {
                 reply("You're welcome. I'm here whenever you need help.",
                     "आपका स्वागत है। जब भी मदद चाहिए, बताइए।",
                     "You're welcome! Jab bhi help chahiye, bolo.")
+            q in setOf("what are you doing", "whats up", "what is up", "lets talk", "talk to me", "im bored", "i am bored", "feeling bored", "tell me something interesting", "kya chal raha hai", "बात करो", "क्या चल रहा है", "मैं बोर हो रहा हूं", "मुझे बोरियत हो रही है") ->
+                reply("I’m here and ready to chat. We can talk about something random, explore an idea, or work through whatever is on your mind. What’s been going on?",
+                    "मैं यहीं हूँ और बात करने के लिए तैयार हूँ। किसी random topic पर बात कर सकते हैं, कोई idea explore कर सकते हैं या जो मन में है उस पर बात कर सकते हैं। क्या चल रहा है?",
+                    "Main yahin hoon, chat karte hain. Koi random topic, interesting idea ya jo tumhare mind mein chal raha hai—kuch bhi. Kya scene hai?")
+            q in setOf("how was your day", "did you miss me", "are you having fun") ->
+                reply("I don’t experience a day or feelings like a person, but I’m ready to pick up the conversation with you.",
+                    "मेरा दिन या feelings इंसानों जैसी नहीं होतीं, लेकिन मैं बातचीत आगे बढ़ाने के लिए तैयार हूँ।",
+                    "Mera day ya feelings human jaise nahi hote, but conversation continue karne ke liye ready hoon.")
+
             q in setOf("good morning", "good afternoon", "good evening", "good night", "शुभ प्रभात", "शुभ रात्रि") ->
                 reply("Good day! What shall we focus on?",
                     "आपका दिन शुभ हो! आज किस पर ध्यान दें?",
