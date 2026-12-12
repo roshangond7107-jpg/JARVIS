@@ -178,11 +178,6 @@ fun JarvisHome(
                         Text("PERSONAL SYSTEM  /  " + appVersion, color = Muted, fontSize = 8.sp, letterSpacing = 1.4.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(onClick = { showControls = !showControls }, shape = RoundedCornerShape(50),
-                            color = CrimsonGlow.copy(alpha = 0.22f)) {
-                            Text(if (showControls) "CONTROL  −" else "CONTROL  +", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                color = Color(0xFFF08A9B), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-                        }
                         if (messages.isNotEmpty() && !sending) {
                             Surface(onClick = { showClearDialog = true }, shape = CircleShape, color = Panel) {
                                 Text("×", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = Muted, fontSize = 17.sp)
@@ -302,16 +297,11 @@ fun JarvisHome(
                     Spacer(Modifier.height(7.dp))
                     Text(reply, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
                     Spacer(Modifier.height(18.dp))
-                    Text("QUICK LAUNCH", modifier = Modifier.align(Alignment.Start), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Spacer(Modifier.height(9.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickLaunchTile("NEET LIBRARY", "Study & revise", Modifier.weight(1f)) { onNeetKnowledgeClick() }
-                        QuickLaunchTile("SCIENTIFIC CALC", "Solve instantly", Modifier.weight(1f)) { showNeetCalculator = true }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickLaunchTile("QUICK NOTES", "Your saved ideas", Modifier.weight(1f)) { showNotes = true }
-                        QuickLaunchTile("RESEARCH", "Explore a topic", Modifier.weight(1f)) { onResearchClick() }
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        QuickLaunchTile("NEET LIBRARY", "Study", Modifier.size(width = 112.dp, height = 54.dp)) { onNeetKnowledgeClick() }
+                        QuickLaunchTile("CALCULATOR", "Scientific", Modifier.size(width = 112.dp, height = 54.dp)) { showNeetCalculator = true }
+                        QuickLaunchTile("QUICK NOTES", "Saved ideas", Modifier.size(width = 112.dp, height = 54.dp)) { showNotes = true }
+                        QuickLaunchTile("RESEARCH", "Explore", Modifier.size(width = 112.dp, height = 54.dp)) { onResearchClick() }
                     }
                     Spacer(Modifier.weight(1f))
                 } else {
@@ -382,14 +372,6 @@ fun JarvisHome(
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth().background(Color(0x99130D13), RoundedCornerShape(18.dp)).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    NavigationDockItem("HOME", "⌂", selectedDock == "HOME", Modifier.weight(1f)) { selectedDock = "HOME"; showControls = false }
-                    NavigationDockItem("BRAIN", "◉", selectedDock == "BRAIN", Modifier.weight(1f)) { selectedDock = "BRAIN"; showBrainDialog = true }
-                    NavigationDockItem("TOOLS", "✦", selectedDock == "TOOLS", Modifier.weight(1f)) { selectedDock = "TOOLS"; showToolsDialog = true }
-                    NavigationDockItem("MEMORY", "▤", selectedDock == "MEMORY", Modifier.weight(1f)) { selectedDock = "MEMORY"; showNotes = true }
-                    NavigationDockItem("SETTINGS", "⚙", selectedDock == "SETTINGS", Modifier.weight(1f)) { selectedDock = "SETTINGS"; showControls = true }
-                }
-                Spacer(Modifier.height(8.dp))
                 Column(
                     modifier = Modifier.fillMaxWidth().background(Panel.copy(alpha = 0.92f), RoundedCornerShape(22.dp)).padding(if (compactLayout) 12.dp else 16.dp)
                 ) {
@@ -439,6 +421,14 @@ fun JarvisHome(
                         }
                     }
                 }
+                Row(modifier = Modifier.fillMaxWidth().background(Color(0x99130D13), RoundedCornerShape(18.dp)).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    NavigationDockItem("HOME", "⌂", selectedDock == "HOME", Modifier.weight(1f)) { selectedDock = "HOME"; showControls = false }
+                    NavigationDockItem("BRAIN", "◉", selectedDock == "BRAIN", Modifier.weight(1f)) { selectedDock = "BRAIN"; showBrainDialog = true }
+                    NavigationDockItem("TOOLS", "✦", selectedDock == "TOOLS", Modifier.weight(1f)) { selectedDock = "TOOLS"; showToolsDialog = true }
+                    NavigationDockItem("MEMORY", "▤", selectedDock == "MEMORY", Modifier.weight(1f)) { selectedDock = "MEMORY"; showNotes = true }
+                    NavigationDockItem("SETTINGS", "⚙", selectedDock == "SETTINGS", Modifier.weight(1f)) { selectedDock = "SETTINGS"; showControls = true }
+                }
+                Spacer(Modifier.height(8.dp))
                 Spacer(Modifier.height(8.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("J.A.R.V.I.S.  ·  v$appVersion", color = Color(0xFF56687C), fontSize = 10.sp, letterSpacing = 0.8.sp)
