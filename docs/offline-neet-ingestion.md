@@ -9,7 +9,7 @@ material before it can answer from it without internet access.
 
 | Local upload | Subject | Class | Source title / scope | Status |
 |---|---|---:|---|---|
-| kebo115.pdf | Biology | 11/12 edition to verify | Chapter 15 — Body Fluids and Circulation | Received; chapter identified |
+| kebo115.pdf | Biology | 11 | Chapter 15 — Body Fluids and Circulation | Received; chapter identified |
 | kech202.pdf | Chemistry | 11 | Unit 8 — Organic Chemistry: Some Basic Principles and Techniques | Received; unit identified |
 | kech203.pdf | Chemistry | 11 | Unit 9 — Hydrocarbons | Received; unit identified |
 | lech201.pdf | Chemistry | 12 | Unit 6 — Haloalkanes and Haloarenes | Received; duplicate copy |
