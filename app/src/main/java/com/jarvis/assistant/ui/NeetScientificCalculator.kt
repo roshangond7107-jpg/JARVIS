@@ -37,7 +37,7 @@ fun NeetScientificCalculatorDialog(onDismiss: () -> Unit) {
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){row.forEach { k -> Surface(Modifier.weight(1f).height(39.dp).clickable {
       err=""
       when(k){"="->runCatching{val v=NEParser(input,deg).parse();require(v.isFinite());output=fmt(v);input=v.toString()}.onFailure{err=it.message?:"Invalid expression"}
-       "π"->input+="pi";"√"->input+="sqrt("; "x²"->input+="^2";"÷"->input+="/";"×"->input+="*";"−"->input+="-";"Ans"->input+=output;else->input+=k}
+       "π"->input+="pi";"√"->input+="sqrt("; "sin","cos","tan","log","ln"->input+=k+"("; "x²"->input+="^2";"÷"->input+="/";"×"->input+="*";"−"->input+="-";"Ans"->input+=output;else->input+=k}
      },color=if(k=="=") Color(0xFF174456) else NP,shape=RoundedCornerShape(6.dp)){Box(contentAlignment=Alignment.Center){Text(k,color=if(k=="=")NC else NT,fontSize=12.sp,fontWeight=FontWeight.SemiBold)}}} }
     }
     Text("Supports brackets, powers, factorial, trig, inverse trig, square root, log, ln and scientific notation.",color=Color(0xFF8293A8),fontSize=9.sp)
@@ -57,7 +57,7 @@ private class NEParser(val s:String,val deg:Boolean){
  var p=0
  fun parse():Double{val v=expr();ws();require(p==s.length){"Unexpected input"};return v}
  fun expr():Double{var v=term();while(true){ws();v=when{eat('+')->v+term();eat('-')->v-term();else->return v}}}
- fun term():Double{var v=power();while(true){ws();v=when{eat('*')->v*power();eat('/')->v/power();eat('%')->v%power();else->return v}}}
+ fun term():Double{var v=power();while(true){ws();v=when{eat('*')->v*power();eat('/')->v/power();eat('%')->v%power();p<s.length&&(s[p]=='('||s[p].isLetter()||s[p]=='π')->v*power();else->return v}}}
  fun power():Double{val v=unary();ws();return if(eat('^'))v.pow(power())else v}
  fun unary():Double{ws();if(eat('+'))return unary();if(eat('-'))return -unary();var v=primary();ws();while(eat('!')){require(v>=0&&v<=170&&v%1.0==0.0){"Factorial needs integer 0–170"};var f=1.0;for(i in 2..v.toInt())f*=i;v=f};return v}
  fun primary():Double{ws();if(eat('(')){val v=expr();ws();require(eat(')')){"Missing )"};return v};if(p<s.length&&(s[p].isDigit()||s[p]=='.'))return number()
