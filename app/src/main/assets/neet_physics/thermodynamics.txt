@@ -1,0 +1,37 @@
+CLASS 11 PHYSICS | THERMODYNAMICS | SOURCE: USER-SUPPLIED NCERT CHAPTER 11 (2026-27)
+ 
+Thermodynamics studies heat, temperature and conversion between heat and other forms of energy. It is a macroscopic subject: a system is described by measurable variables such as pressure, volume, temperature, internal energy and entropy, rather than tracking every molecule. A thermodynamic system is in equilibrium when its macroscopic state variables do not change with time.
+
+THERMAL EQUILIBRIUM AND ZEROTH LAW
+Two systems are in thermal equilibrium when no net heat flows between them through a diathermic (heat-conducting) wall. An adiabatic wall prevents heat transfer. Zeroth law: if A is in thermal equilibrium with C, and B is also in thermal equilibrium with C, then A and B are in thermal equilibrium with each other. This provides the basis for temperature measurement.
+
+HEAT, WORK AND INTERNAL ENERGY
+Heat is energy transferred because of a temperature difference; it is not a substance stored in a body. Work is energy transfer by a macroscopic force-displacement process. Internal energy U is the microscopic energy associated with the system. Heat and work depend on the process (path functions); internal energy is a state function. For a gas expanding against external pressure, work done by the gas is W = integral(P_external dV). For constant external pressure, W = P_external (V2 - V1).
+
+FIRST LAW
+Using the NCERT convention in which W is work done by the system: Q = ΔU + W, or ΔU = Q - W. Heat supplied to a system is positive; work done by the system is positive. Check the sign convention before using another textbook's formula. The first law expresses energy conservation.
+
+SPECIFIC PROCESSES
+Isothermal: temperature constant. For an ideal gas, ΔU = 0, so Q = W. In a reversible isothermal expansion, W = nRT ln(V2/V1).
+Adiabatic: no heat exchange, Q = 0; hence ΔU = -W. For an ideal gas in a reversible adiabatic process, PV^γ = constant and TV^(γ-1) = constant, where γ = Cp/Cv.
+Isochoric: volume constant, W = 0, so Q = ΔU.
+Isobaric: pressure constant; work by the gas is PΔV.
+Cyclic: system returns to its initial state, so net ΔU = 0 and net heat supplied equals net work done.
+Free expansion of an ideal gas into vacuum: external pressure and work are zero; in an insulated container Q=0, so ΔU=0 and ideal-gas temperature does not change. Intermediate states during rapid free expansion are not equilibrium states.
+
+SPECIFIC HEAT AND STATE EQUATION
+For an ideal gas, Cp - Cv = R (molar heat capacities). For a monatomic ideal gas, Cv = 3R/2 and Cp = 5R/2; γ = 5/3. For a diatomic gas at ordinary temperatures when rotational modes are active but vibrational modes are effectively inactive, Cv is approximately 5R/2 and Cp approximately 7R/2; γ approximately 7/5. Degrees of freedom and temperature range matter.
+
+SECOND LAW, REVERSIBILITY AND ENGINES
+The second law gives the direction of natural processes. Heat does not spontaneously flow from a colder body to a hotter body. A heat engine absorbs QH from a hot reservoir, performs work W, and rejects QC to a cold reservoir. Energy balance: W = QH - QC. Efficiency η = W/QH = 1 - QC/QH, always less than 1 for a cyclic engine. A refrigerator uses work to transfer heat from cold to hot. A reversible process can be reversed leaving no net change in system and surroundings; real processes involve irreversibilities such as friction and finite temperature differences.
+
+CARNOT ENGINE
+A Carnot engine is an ideal reversible engine operating between reservoirs at TH and TC (kelvin). Its maximum possible efficiency is η = 1 - TC/TH. Efficiency depends only on reservoir temperatures, not on the working substance. Temperatures must be in kelvin. No engine operating between the same two reservoirs can be more efficient than a reversible Carnot engine.
+
+COMMON CHECKS
+1. Convert Celsius to kelvin before thermodynamic ratios.
+2. State clearly whether W means work done by or on the system.
+3. In an isochoric process, boundary work is zero.
+4. In an adiabatic process, Q=0; this does not mean temperature is constant.
+5. For a complete cycle, ΔU=0.
+6. Efficiency is dimensionless and below 1.
