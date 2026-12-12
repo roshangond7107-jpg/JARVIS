@@ -143,6 +143,22 @@ object OfflineConversationEngine {
         }
     }
 
+    /** Only clearly educational requests may search the imported study library. */
+    fun isStudyRequest(input: String): Boolean {
+        val q = normalize(input)
+        if (q.isBlank()) return false
+        val terms = listOf(
+            "neet", "ncert", "class 11", "class 12", "chapter", "thermodynamics",
+            "kinetic theory", "oscillation", "wave", "physics", "chemistry", "biology",
+            "botany", "zoology", "organic chemistry", "inorganic chemistry",
+            "formula", "equation", "numerical", "derive", "solve", "calculate",
+            "explain", "define", "meaning of", "what is", "how does", "why does",
+            "प्रश्न", "समझाओ", "समझाइए", "परिभाषा", "सूत्र", "अध्याय", "भौतिकी",
+            "रसायन", "जीवविज्ञान", "हल करो", "कैसे काम", "क्या है"
+        )
+        return terms.any { term -> q.contains(term) }
+    }
+
     private fun normalize(value: String): String = value.lowercase(Locale.ROOT)
         .replace(Regex("[^\\p{L}\\p{N}\\s']"), " ")
         .replace(Regex("\\s+"), " ")
