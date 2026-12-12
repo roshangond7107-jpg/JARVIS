@@ -78,6 +78,8 @@ object OfflineAssistant {
             lower.startsWith("discount ") -> discount(command.substringAfter(' ').trim())
             lower.startsWith("tip ") -> tip(command.substringAfter(' ').trim())
             lower.startsWith("simple interest ") -> simpleInterest(command.substringAfter("simple interest ", "").trim())
+            lower.startsWith("compound interest ") -> compoundInterest(command.substringAfter("compound interest ", "").trim())
+            lower.startsWith("change percent ") -> percentageChange(command.substringAfter("change percent ", "").trim())
             else -> null
         }
     }
@@ -100,7 +102,8 @@ object OfflineAssistant {
 • binary 42 / hex 42 / decimal 101010 — number bases
 • uuid — generate a unique ID
 • weekday 2026-12-25 / days until 2026-12-25 / leap year 2028
-• percent 15 of 240 — percentage calculator\n• average 10 20 30 / prime 97 / factorial 5\n• gcd 24 18 / lcm 24 18 / discount 20 of 500 / tip 10 of 500\n• simple interest 1000 5 2 — principal, annual rate %, years
+• percent 15 of 240 — percentage calculator\n• average 10 20 30 / prime 97 / factorial 5\n• gcd 24 18 / lcm 24 18 / discount 20 of 500 / tip 10 of 500\n• simple interest 1000 5 2 / compound interest 1000 5 2 — principal, annual rate %, years
+• change percent 80 100 — percentage change from old value to new value
 
 These tools run on this phone. For open-ended questions, connect an AI backend."""
 
@@ -239,6 +242,32 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
         val total = parts[0] + interest
         if (!interest.isFinite() || !total.isFinite()) return "That result is too large to calculate safely."
         return "Simple interest: ${numberFormat.format(interest)} | Total amount: ${numberFormat.format(total)}"
+    }
+
+    private fun compoundInterest(raw: String): String {
+        val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
+        if (parts.size != 3 || parts.any { !it.isFinite() } || parts.any { it < 0.0 }) {
+            return "Try: compound interest 1000 5 2 (principal, annual rate %, years)"
+        }
+        val amount = parts[0] * (1.0 + parts[1] / 100.0).pow(parts[2])
+        val interest = amount - parts[0]
+        if (!amount.isFinite() || !interest.isFinite()) return "That result is too large to calculate safely."
+        return "Compound interest: ${numberFormat.format(interest)} | Total amount: ${numberFormat.format(amount)}"
+    }
+
+    private fun percentageChange(raw: String): String {
+        val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
+        if (parts.size != 2 || parts.any { !it.isFinite() } || parts[0] == 0.0) {
+            return "Try: change percent 80 100 (old value, new value; old value cannot be zero)"
+        }
+        val change = (parts[1] - parts[0]) / kotlin.math.abs(parts[0]) * 100.0
+        if (!change.isFinite()) return "That result is too large to calculate safely."
+        val direction = when {
+            change > 0.0 -> "increase"
+            change < 0.0 -> "decrease"
+            else -> "no change"
+        }
+        return "Percentage change: ${numberFormat.format(kotlin.math.abs(change))}% $direction"
     }
 
     private fun palindrome(raw: String): String {
