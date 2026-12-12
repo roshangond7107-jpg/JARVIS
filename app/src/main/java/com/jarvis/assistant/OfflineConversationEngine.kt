@@ -152,9 +152,8 @@ object OfflineConversationEngine {
             "kinetic theory", "oscillation", "wave", "physics", "chemistry", "biology",
             "botany", "zoology", "organic chemistry", "inorganic chemistry",
             "formula", "equation", "numerical", "derive", "solve", "calculate",
-            "explain", "define", "meaning of", "what is", "how does", "why does",
-            "प्रश्न", "समझाओ", "समझाइए", "परिभाषा", "सूत्र", "अध्याय", "भौतिकी",
-            "रसायन", "जीवविज्ञान", "हल करो", "कैसे काम", "क्या है"
+            "explain", "define", "प्रश्न", "समझाओ", "समझाइए", "परिभाषा", "सूत्र", "अध्याय", "भौतिकी",
+            "रसायन", "जीवविज्ञान", "हल करो"
         )
         return terms.any { term -> q.contains(term) }
     }
