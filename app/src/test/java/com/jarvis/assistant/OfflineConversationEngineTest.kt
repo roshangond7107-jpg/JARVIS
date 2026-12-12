@@ -43,6 +43,14 @@ class OfflineConversationEngineTest {
     }
 
     @Test
+    fun studyLibraryRequiresAnExplicitLearningIntent() {
+        assertTrue(OfflineConversationEngine.isStudyRequest("Explain Class 11 thermodynamics"))
+        assertTrue(OfflineConversationEngine.isStudyRequest("NEET biology cell chapter"))
+        assertTrue(OfflineConversationEngine.isStudyRequest("इस formula को समझाओ"))
+        assertEquals(false, OfflineConversationEngine.isStudyRequest("I am bored, talk to me"))
+        assertEquals(false, OfflineConversationEngine.isStudyRequest("What are you doing today?"))
+    }
+    @Test
     fun leavesUnknownQuestionsForKnowledgeSearch() {
         assertNull(OfflineConversationEngine.respond("Who won a specific local event yesterday?"))
     }
