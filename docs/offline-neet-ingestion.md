@@ -49,8 +49,17 @@ material before it can answer from it without internet access.
 
 ## Current implementation boundary
 
-The repository already contains an offline learning engine/coordinator and an on-device
-SQLite knowledge store. These can process text passed into the coordinator. The supplied
-PDFs have not yet been bundled into the Android app or ingested into its database by this
-manifest alone. The next implementation step is a local PDF import/extraction pipeline,
-then a bundled initial content pack and tests proving retrieval in airplane mode.
+The repository contains an offline learning engine/coordinator, an on-device SQLite
+knowledge store, and an initial local PDF importer using PDFBox-Android. The importer
+reads a user-selected PDF through Android's document picker URI, hashes it locally,
+extracts text page-by-page, and stores page-specific records. Re-importing the same
+document uses stable hash/page IDs to replace existing page records instead of duplicating
+them. The importer has a 100 MB and 1,200-page safety limit.
+
+Important remaining work: wire the importer into the app's NEET UI/document picker,
+run Android CI/build tests, verify retrieval in airplane mode, add page-level regression
+tests, and package or import the rest of the user's books. Image-only/scanned pages are
+flagged as empty; a bundled offline OCR engine is not yet present. Text extraction does
+not preserve diagrams as searchable visual knowledge. The PDFs themselves have not yet
+been imported into the user's installed app, so no chapter is marked learned by this code
+change alone.
