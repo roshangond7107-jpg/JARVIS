@@ -106,35 +106,50 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
 
     private fun convert(raw: String): String {
         val match = Regex(
-            """^(-?\d+(?:\.\d+)?)\s*(km|kilometers?|mi|miles?|kg|kilograms?|lb|lbs|cm|centimeters?|in|inches?|c|°c|f|°f)\s+to\s+(km|kilometers?|mi|miles?|kg|kilograms?|lb|lbs|cm|centimeters?|in|inches?|c|°c|f|°f)$""",
+            """^(-?\\d+(?:\\.\\d+)?)\\s*(km|kilometers?|mi|miles?|m|meters?|cm|centimeters?|mm|millimeters?|kg|kilograms?|g|grams?|mg|milligrams?|lb|lbs|l|liters?|ml|milliliters?|s|sec|seconds?|min|minutes?|h|hr|hours?)\\s+to\\s+(km|kilometers?|mi|miles?|m|meters?|cm|centimeters?|mm|millimeters?|kg|kilograms?|g|grams?|mg|milligrams?|lb|lbs|l|liters?|ml|milliliters?|s|sec|seconds?|min|minutes?|h|hr|hours?)$""",
             RegexOption.IGNORE_CASE
-        ).find(raw) ?: return "Try: convert 5 km to miles, convert 70 kg to lb, or convert 20 c to f."
-        val amount = match.groupValues[1].toDouble()
+        ).find(raw) ?: return "Try: convert 5 km to miles, 250 cm to m, 750 ml to l, or 2 hours to minutes."
+        val amount = match.groupValues[1].toDoubleOrNull()
+            ?: return "Enter a valid number for conversion."
+        if (!amount.isFinite()) return "Enter a finite number for conversion."
         val from = unit(match.groupValues[2])
         val to = unit(match.groupValues[3])
-        val key = setOf(from, to)
-        val result = when (key) {
-            setOf("km", "mi") -> if (from == "km") amount * 0.621371 else amount / 0.621371
-            setOf("kg", "lb") -> if (from == "kg") amount * 2.20462 else amount / 2.20462
-            setOf("cm", "in") -> if (from == "cm") amount / 2.54 else amount * 2.54
-            setOf("c", "f") -> if (from == "c") amount * 9 / 5 + 32 else (amount - 32) * 5 / 9
-            else -> return "That conversion isn't supported yet. Try km/miles, kg/lb, cm/inches, or Celsius/Fahrenheit."
+        val length = mapOf("mm" to 0.001, "cm" to 0.01, "m" to 1.0, "km" to 1000.0, "mi" to 1609.344)
+        val mass = mapOf("mg" to 0.000001, "g" to 0.001, "kg" to 1.0, "lb" to 0.45359237)
+        val volume = mapOf("ml" to 0.001, "l" to 1.0)
+        val time = mapOf("s" to 1.0, "min" to 60.0, "h" to 3600.0)
+        val result = when {
+            from in length && to in length -> amount * length.getValue(from) / length.getValue(to)
+            from in mass && to in mass -> amount * mass.getValue(from) / mass.getValue(to)
+            from in volume && to in volume -> amount * volume.getValue(from) / volume.getValue(to)
+            from in time && to in time -> amount * time.getValue(from) / time.getValue(to)
+            from == "c" && to == "f" -> amount * 9.0 / 5.0 + 32.0
+            from == "f" && to == "c" -> (amount - 32.0) * 5.0 / 9.0
+            else -> return "That conversion isn't supported. Use matching length, mass, volume, time, or Celsius/Fahrenheit units."
         }
+        if (!result.isFinite()) return "That conversion is outside the supported numeric range."
         return "${numberFormat.format(amount)} ${from.uppercase()} = ${numberFormat.format(result)} ${to.uppercase()}"
     }
 
     private fun unit(value: String): String = when (value.lowercase(Locale.ROOT).trim('°')) {
         "km", "kilometer", "kilometers" -> "km"
         "mi", "mile", "miles" -> "mi"
-        "kg", "kilogram", "kilograms" -> "kg"
-        "lb", "lbs" -> "lb"
+        "m", "meter", "meters" -> "m"
         "cm", "centimeter", "centimeters" -> "cm"
-        "in", "inch", "inches" -> "in"
+        "mm", "millimeter", "millimeters" -> "mm"
+        "kg", "kilogram", "kilograms" -> "kg"
+        "g", "gram", "grams" -> "g"
+        "mg", "milligram", "milligrams" -> "mg"
+        "lb", "lbs" -> "lb"
+        "l", "liter", "liters" -> "l"
+        "ml", "milliliter", "milliliters" -> "ml"
+        "s", "sec", "second", "seconds" -> "s"
+        "min", "minute", "minutes" -> "min"
+        "h", "hr", "hour", "hours" -> "h"
         "c" -> "c"
         "f" -> "f"
         else -> value
     }
-
 
     private fun roll(raw: String): String {
         val sides = raw.toIntOrNull() ?: return "Try: roll 20"
