@@ -27,9 +27,13 @@ object OfflineNeetKnowledgeBootstrap {
         ChapterAsset("neet_physics/exercise_answer_checks.txt", "neet11-physics-answer-checks-2026", "Physics", 11, "Selected Exercise Answer Checks")
     )
 
+    private val generalKnowledge = listOf(
+        ChapterAsset("general_reference.txt", "general-reference-core-v1", "General Knowledge", 0, "General Reference")
+    )
+
     fun seed(context: Context, coordinator: OfflineLearningCoordinator): List<OfflineLearningCoordinator.LearningReport> {
         val known = coordinator.learnedSourceIds().toSet()
-        return chapters.filterNot { it.sourceId in known }.map { chapter ->
+        return (chapters + generalKnowledge).filterNot { it.sourceId in known }.map { chapter ->
             val text = context.assets.open(chapter.assetName).bufferedReader(Charsets.UTF_8).use { it.readText() }
             coordinator.learnAndRemember(
                 sourceId = chapter.sourceId,
