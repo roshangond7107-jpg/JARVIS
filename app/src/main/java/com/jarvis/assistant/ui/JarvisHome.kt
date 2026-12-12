@@ -70,6 +70,7 @@ private val Muted = Color(0xFF8293A8)
 @Composable
 fun JarvisHome(
     appVersion: String,
+    onNeetKnowledgeClick: () -> Unit,
     transcript: String,
     reply: String,
     brainStatus: String,
@@ -136,6 +137,7 @@ fun JarvisHome(
                 ) {
                     Text("J.A.R.V.I.S.", color = Color(0xFFEAF4FA), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("NEET LIBRARY", modifier = Modifier.clickable { onNeetKnowledgeClick() }.padding(6.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
                     Text("NEET CALC", modifier = Modifier.clickable { showNeetCalculator = true }.padding(6.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
                     Text("NOTES", modifier = Modifier.clickable { showNotes = true }.padding(6.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
                     if (messages.isNotEmpty() && !sending) {
