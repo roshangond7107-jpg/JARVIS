@@ -76,6 +76,7 @@ object OfflineLearningEngine {
         record("Build local concept cross-reference set", crossReferences)
         val indexedTerms = chunks.flatMap { it.terms }.toSet()
         record("Build retrieval index", indexedTerms.size)
+        record("Validate subject, class and chapter metadata", if (subject.isNotBlank() && chapter.isNotBlank()) 1 else 0)
         val qualityNotes = buildList {
             if (chunks.isEmpty()) add("No searchable chunks were produced.")
             if (sentences.isEmpty()) add("No complete sentences detected; check source formatting.")
