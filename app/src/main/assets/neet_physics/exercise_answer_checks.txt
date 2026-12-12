@@ -1,0 +1,55 @@
+CLASS 11 PHYSICS | EXERCISE ANSWER CHECKS | SOURCE: USER-UPLOADED NCERT PHYSICS ANSWERS, REPRINT 2026-27
+REFERENCE ONLY — use these short results to check a worked solution, not as a substitute for derivation. Match the exercise number and units carefully.
+
+CHAPTER 11 — THERMODYNAMICS
+11.1: 16 g min−1
+11.2: 934 J
+11.4: 2.64
+11.5: 16.9 J
+11.6: (a) 0.5 atm; (b) zero; (c) zero for an ideal gas; (d) free expansion is rapid and uncontrolled, so intermediate states are non-equilibrium states.
+11.7: 25 W
+11.8: 450 J
+
+CHAPTER 12 — KINETIC THEORY
+12.1: 4 × 10−4
+12.3: (a) dotted curve represents ideal-gas behaviour; (b) T1 > T2; (c) 0.26 J K−1; (d) 6.3 × 10−5 kg hydrogen gives the same low-pressure/high-temperature PV/T value.
+12.4: 0.14 kg
+12.5: 5.3 × 10−6 m3
+12.6: 6.10 × 10^26
+12.7: (a) 6.2 × 10−21 J; (b) 1.24 × 10−19 J; (c) 2.1 × 10−16 J
+12.8: Avogadro's law gives equal molecule counts for equal gas volumes at equal temperature and pressure; rms speed is greatest for the lightest gas (neon in the stated comparison).
+12.9: 2.52 × 10^3 K
+12.10: mean-free-path relation uses molecular diameter and number density; the printed solution gives number density 5.10 × 10^25 m−3 and rms speed 5.1 × 10^2 m s−1.
+
+CHAPTER 13 — OSCILLATIONS
+13.1: (b), (c)
+13.2: (b), (c) are SHM; (a), (d) are periodic but not SHM.
+13.3: (b), (d) are periodic with period 2 s; (a), (c) are not periodic.
+13.4: (a), (c) are SHM; (b), (d) are periodic but not SHM; (e), (f) are non-periodic.
+13.6: (c) represents SHM.
+13.8: 219 N
+13.9: frequency 3.2 s−1; maximum acceleration 8.0 m s−2; maximum speed 0.4 m s−1.
+13.14: 100 m min−1
+13.15: 8.4 s
+
+CHAPTER 14 — WAVES
+14.1: 0.5 s
+14.2: 8.7 s
+14.3: 2.06 × 10^4 N
+14.4: speed of sound in the stated ideal-gas model is independent of pressure, increases with temperature, and increases with humidity as the effective molecular mass of air decreases.
+14.5: the converse is not true; a travelling-wave function must remain finite everywhere and at all times.
+14.6: (a) 3.4 × 10−4 m; (b) 1.49 × 10−3 m
+14.7: 4.1 × 10−4 m
+14.8: travelling wave moving right-to-left at 20 m s−1; amplitude 3.0 cm; frequency 5.7 Hz; phase π/4; wavelength 3.5 m.
+14.11: stationary wave; string length 3 m, frequency 60 Hz, wave speed 180 m s−1; tension 648 N.
+14.12: in the stationary wave, non-node points have the same frequency and phase but not the same amplitude; amplitude at the stated point is 0.042 m.
+14.14: (a) 79 m s−1; (b) 248 N
+14.15: 347 m s−1
+14.16: 5.06 km s−1
+14.18: 318 Hz
+
+VALIDATION RULES
+• These are answer-check references transcribed/condensed from the supplied answer pages; the PDF's mathematical typography can be ambiguous in a few expressions.
+• Do not infer an answer for an exercise number absent above.
+• If a user's working differs, recompute from the question data and show units and assumptions before declaring either result wrong.
+• The answer-key PDF includes only selected exercise solutions; absence here does not mean the exercise is unimportant.
