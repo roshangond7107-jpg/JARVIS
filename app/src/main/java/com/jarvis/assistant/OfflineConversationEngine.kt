@@ -116,7 +116,7 @@ object OfflineConversationEngine {
         .replace(Regex("\\s+"), " ")
         .trim()
 
-    private fun containsHindi(value: String): Boolean = value.any { it in '\\u0900'..'\\u097F' }
+    private fun containsHindi(value: String): Boolean = value.any { it.code in 0x0900..0x097F }
 
     private fun isGreeting(value: String): Boolean = value in setOf(
         "hi", "hello", "hey", "hello jarvis", "hi jarvis", "hey jarvis",
