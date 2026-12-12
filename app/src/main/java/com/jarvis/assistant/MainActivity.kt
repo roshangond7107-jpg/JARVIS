@@ -281,6 +281,55 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        if (spokenCommand.startsWith("learn from wikipedia ")) {
+            val topic = cleanMessage.substringAfter("learn from wikipedia", "").trim()
+            if (topic.isBlank()) {
+                finishLocalCommand("Say: learn from wikipedia photosynthesis")
+                return
+            }
+            if (!offlineLearningReady.value) {
+                finishLocalCommand("The offline knowledge database is still preparing. Try again shortly.")
+                return
+            }
+            sending.value = true
+            assistantReply.value = "Collecting a free, open article…"
+            val replyIndex = conversation.size
+            conversation.add(ChatMessage(fromUser = false, text = assistantReply.value))
+            Thread {
+                val outcome = runCatching {
+                    val article = FreeKnowledgeFetcher.fetchWikipedia(topic)
+                    val sourceId = "wikipedia-" + article.title.lowercase(Locale.ROOT)
+                        .replace(Regex("[^a-z0-9]+"), "-").trim('-').take(70)
+                    val sourceText = """
+                        Source: Wikipedia
+                        Article: ${article.title}
+                        URL: ${article.url}
+                        Licence: Creative Commons Attribution-ShareAlike (CC BY-SA); see the article page for attribution history.
+
+                        ${article.extract}
+                    """.trimIndent()
+                    val report = offlineLearningCoordinator.learnAndRemember(
+                        sourceId = sourceId,
+                        subject = "Open General Knowledge",
+                        classLevel = 11,
+                        chapter = "Wikipedia · ${article.title}",
+                        chapterText = sourceText
+                    )
+                    "LEARNED AND SAVED OFFLINE\n\n${article.title}\n${article.extract}\n\nSource: ${article.url}\nLicence: CC BY-SA (Wikipedia).\n\nSaved ${report.storedChunks} searchable chunks on this device. You can now disconnect from the internet and ask JARVIS about this article. This is a sourced summary, not full AI model training."
+                }
+                runOnUiThread {
+                    sending.value = false
+                    val reply = outcome.getOrElse { "I couldn't learn that article: ${it.message ?: "source unavailable"}. No content was saved." }
+                    assistantReply.value = reply
+                    brainStatus.value = if (outcome.isSuccess) "OPEN KNOWLEDGE · SAVED OFFLINE" else "OPEN KNOWLEDGE · ERROR"
+                    if (replyIndex in conversation.indices) conversation[replyIndex] = ChatMessage(fromUser = false, text = reply)
+                    persistConversation()
+                    if (autoSpeakEnabled.value) speakText(reply)
+                }
+            }.start()
+            return
+        }
+
         if (spokenCommand in setOf("neet knowledge status", "neet status", "offline neet status")) {
             val statusReply = if (!offlineLearningReady.value) {
                 "Offline NEET library is still being prepared on this device. Please try again in a moment."
