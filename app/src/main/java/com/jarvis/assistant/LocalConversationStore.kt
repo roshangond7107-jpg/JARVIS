@@ -22,6 +22,8 @@ object LocalConversationStore {
     private const val LEGACY_KEY = "conversation_v1"
     private const val ENCRYPTED_KEY = "conversation_v2_encrypted"
     private const val KEY_ALIAS = "jarvis_conversation_aes_v1"
+    private const val QUICK_NOTES_KEY = "quick_notes_v2_encrypted"
+    private const val LEGACY_NOTES_KEY = "quick_notes_v1"
     private const val IV_BYTES = 12
     private const val TAG_BITS = 128
 
@@ -72,6 +74,33 @@ object LocalConversationStore {
         check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .remove("client_token_v1_encrypted")
             .commit()) { "Could not remove the saved backend access token." }
+    }
+
+    fun loadQuickNotes(context: Context): List<String> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getString(QUICK_NOTES_KEY, null)?.let { encrypted ->
+            val array = JSONArray(decrypt(encrypted))
+            return (0 until array.length()).mapNotNull { index ->
+                array.optString(index).takeIf { it.isNotBlank() }?.take(500)
+            }.take(50)
+        }
+        val legacy = prefs.getStringSet(LEGACY_NOTES_KEY, null)?.toList().orEmpty()
+        if (legacy.isNotEmpty()) {
+            saveQuickNotes(context, legacy)
+            check(prefs.edit().remove(LEGACY_NOTES_KEY).commit()) {
+                "Encrypted notes were saved, but legacy cleanup did not complete."
+            }
+        }
+        return legacy.take(50).map { it.take(500) }
+    }
+
+    fun saveQuickNotes(context: Context, notes: List<String>) {
+        val array = JSONArray()
+        notes.take(50).forEach { note -> array.put(note.take(500)) }
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(QUICK_NOTES_KEY, encrypt(array.toString()))
+            .remove(LEGACY_NOTES_KEY)
+            .commit()) { "Could not save encrypted Quick Notes." }
     }
 
     fun clear(context: Context) {
