@@ -379,6 +379,22 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        // General-purpose conversational intents run fully on-device before knowledge lookup.
+        val conversationReply = OfflineConversationEngine.respond(
+            input = cleanMessage,
+            languageMode = languageMode.value,
+            recentMessages = recentContext
+        )
+        if (conversationReply != null) {
+            assistantReply.value = conversationReply
+            brainStatus.value = "OFFLINE CONVERSATION"
+            conversation.add(ChatMessage(fromUser = false, text = conversationReply))
+            if (conversation.size > 100) conversation.removeAt(0)
+            persistConversation()
+            if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(conversationReply)
+            return
+        }
+
         if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
             sending.value = true
             assistantReply.value = if (offlineLearningReady.value) "Searching the offline NEET library…" else "Preparing offline NEET library…"
