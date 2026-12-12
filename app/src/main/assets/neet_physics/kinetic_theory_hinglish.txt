@@ -1,0 +1,47 @@
+CLASS 11 PHYSICS | KINETIC THEORY | HINGLISH EXPLANATION
+Source alignment: user-uploaded NCERT Chapter 12. Concept companion to the English notes; not a verbatim line-by-line textbook reproduction.
+
+1. MOLECULAR PICTURE
+Matter atoms/molecules se bana hai aur ye continuously move karte hain. Gas mein molecules ka separation unke size se kaafi bada hota hai. Isliye ideal model mein collisions ke alawa intermolecular forces ignore kar sakte hain. Gas pressure container walls par molecules ke impacts ki wajah se hota hai. Temperature molecules ki average translational kinetic energy se related hai; poori gas ke bulk motion se nahi.
+
+2. GAS LAWS
+Boyle: temperature aur gas amount fixed ho, to PV constant.
+Charles: pressure fixed ho, to volume absolute temperature (Kelvin) ke proportional.
+Avogadro: same T aur P par equal gas volumes mein molecules ki sankhya equal.
+Ideal gas equation: PV=nRT=NkBT. n=moles, N=molecules ki count, R gas constant, kB Boltzmann constant. T Kelvin mein lo.
+Is chapter ke STP (273 K, 1 atm) par 1 mole ka volume approx 22.4 L.
+
+3. KINETIC THEORY MODEL KI ASSUMPTIONS
+Molecules bahut zyada hote hain; molecule ka size container ke comparison mein negligible; molecules random motion karte hain; collisions molecules ke beech aur walls ke saath elastic hote hain; collision duration negligible; collision ke alawa intermolecular forces negligible. Molecules wall ko momentum transfer karte hain, isi se pressure banta hai.
+
+4. PRESSURE AUR SPEED
+N molecules, har ek ka mass m, volume V mein: pV=(1/3)Nm⟨v²⟩. Density ρ=Nm/V, isliye p=(1/3)ρ vrms².
+vrms=√(3p/ρ)=√(3kBT/m)=√(3RT/M). M ko kg mol−1 mein lo.
+Same temperature par lighter molecule ki rms speed zyada hoti hai.
+Maxwell distribution mein most probable speed < mean speed < rms speed. In teenon ko mix mat karna.
+
+5. AVERAGE TRANSLATIONAL KINETIC ENERGY
+Per molecule average translational KE=(1/2)m⟨v²⟩=(3/2)kBT.
+Per mole=(3/2)RT.
+Same temperature par different ideal gases ki average translational KE same hoti hai; lekin masses alag hone se speeds alag hoti hain.
+
+6. DEGREES OF FREEDOM / EQUIPARTITION
+Degree of freedom energy store karne ka independent mode hai. Classical equipartition ke according har active quadratic degree ko average (1/2)kBT per molecule milta hai.
+f active degrees hon: U=(f/2)nRT; Cv=(f/2)R; Cp=Cv+R; γ=Cp/Cv=(f+2)/f.
+Monatomic: f=3, Cv=3R/2, Cp=5R/2, γ=5/3.
+Ordinary temperature par diatomic: 3 translational + 2 rotational, f=5; Cv=5R/2, Cp=7R/2, γ=7/5.
+Higher temperature par vibration modes active ho sakte hain. Quantum effects ke kaaran kuch modes low temperature par inactive/frozen ho sakte hain.
+
+7. SPECIFIC HEAT
+Gas ka Cp, Cv se bada hota hai, kyunki constant pressure par heat dene ka kuch hissa expansion work mein lagta hai. Ideal gas ke liye Mayer relation Cp−Cv=R. Molar aur mass-specific heat capacities ke units ko mix mat karna.
+
+8. MEAN FREE PATH
+Mean free path λ = ek molecule ke do successive collisions ke beech average travelled distance.
+Hard-sphere model: λ=1/[√2 πd²(N/V)]. Yahan d molecular diameter aur N/V number density hai. √2 factor dono colliding molecules ki motion ko account karta hai. Number density ya diameter badhe to mean free path ghatti hai.
+
+9. LIMITS + EXAM CHECKS
+Ideal gas approximation low density aur sufficiently high temperature par best hoti hai.
+vrms formula mein molar mass g/mol mein di ho to kg/mol mein convert karo.
+Temperature hamesha Kelvin mein.
+Pressure SI: Pa; speed m/s; density kg/m³.
+Average KE same at same T, speed same hona zaroori nahi.
