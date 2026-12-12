@@ -381,8 +381,8 @@ class MainActivity : ComponentActivity() {
                 "Offline NEET library is still being prepared on this device. Please try again in a moment."
             } else {
                 val chapters = offlineLearningCoordinator.learnedSourceIds()
-                "OFFLINE NEET LIBRARY\n${chapters.size} chapters indexed\n${offlineLearningCoordinator.storedKnowledgeChunkCount()} searchable knowledge chunks\n\n" +
-                    chapters.joinToString("\n") { it.substringAfter("neet11-physics-").replace('-', ' ').replaceFirstChar { ch -> ch.uppercase() } } +
+                "OFFLINE KNOWLEDGE LIBRARY\n${chapters.size} sources indexed\n${offlineLearningCoordinator.storedKnowledgeChunkCount()} searchable knowledge chunks\n\n" +
+                    chapters.joinToString("\n") { if (it == "general-reference-core-v1") "General Reference" else it.substringAfter("neet11-physics-").replace("-", " ").replaceFirstChar { ch -> ch.uppercase() } } +
                     "\n\nCurrently available: a compact General Reference pack (maths, physics, chemistry, biology, earth/space, computing and general science), plus four Class 11 Physics chapters. This is a starter library, not an exhaustive encyclopedia or complete NCERT collection."
             }
             finishLocalCommand(statusReply)
