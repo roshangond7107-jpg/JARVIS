@@ -418,8 +418,13 @@ class MainActivity : ComponentActivity() {
         }
 
         if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
+            if (!OfflineConversationEngine.isStudyRequest(cleanMessage)) {
+                finishLocalCommand("I can handle basic conversation and offline tools, but a full natural-language model is not installed on this device. I will not turn an everyday message into a NEET topic. For open-ended natural conversation, connect an AI service in Settings; for study help, ask a clear topic or question.")
+                brainStatus.value = "OFFLINE · BASIC MODE"
+                return
+            }
             sending.value = true
-            assistantReply.value = if (offlineLearningReady.value) "Searching the offline NEET library…" else "Preparing offline NEET library…"
+            assistantReply.value = if (offlineLearningReady.value) "Searching your study library…" else "Preparing your study library…"
             val pendingReplyIndex = conversation.size
             conversation.add(ChatMessage(fromUser = false, text = assistantReply.value))
             Thread {
@@ -461,7 +466,16 @@ class MainActivity : ComponentActivity() {
             runOnUiThread {
                 sending.value = false
                 val response = result.getOrElse { error ->
-                    brainStatus.value = "UNAVAILABLE · CHECKING OFFLINE LIBRARY"
+                    if (!OfflineConversationEngine.isStudyRequest(cleanMessage)) {
+                        val reply = "I could not reach the connected AI service. Your message was ordinary conversation, so I will not search the NEET library for it. Check the AI connection in Settings and try again."
+                        brainStatus.value = "AI SERVICE UNAVAILABLE"
+                        assistantReply.value = reply
+                        if (pendingReplyIndex in conversation.indices) conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
+                        persistConversation()
+                        if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(reply)
+                        return@runOnUiThread
+                    }
+                    brainStatus.value = "UNAVAILABLE · CHECKING STUDY LIBRARY"
                     Thread {
                         val hits = if (offlineLearningReady.value) runCatching { offlineLearningCoordinator.search(cleanMessage, 4) }.getOrDefault(emptyList()) else emptyList()
                         val reply = if (hits.isNotEmpty()) {
