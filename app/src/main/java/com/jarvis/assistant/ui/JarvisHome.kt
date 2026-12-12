@@ -684,7 +684,6 @@ private fun VoiceReactor(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Surface(
             onClick = onClick,
-            enabled = ! (state == "THINKING" || state == "SPEAKING"),
             shape = CircleShape,
             color = Color.Transparent
         ) {
