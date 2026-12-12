@@ -73,6 +73,8 @@ fun JarvisHome(
     reply: String,
     brainStatus: String,
     listening: Boolean,
+    backgroundListening: Boolean,
+    onToggleBackgroundListening: () -> Unit,
     sending: Boolean,
     speaking: Boolean,
     webSearchEnabled: Boolean,
@@ -213,6 +215,14 @@ fun JarvisHome(
                                     color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
+                        Spacer(Modifier.height(7.dp))
+                        Surface(onClick = onToggleBackgroundListening, shape = RoundedCornerShape(8.dp),
+                            color = if (backgroundListening) Color(0xFF174456) else Color(0xFF172331)) {
+                            Text(if (backgroundListening) "BACKGROUND LISTENING ON · STOP" else "ENABLE BACKGROUND LISTENING",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                color = if (backgroundListening) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text("Microphone stays active until you stop it. Android shows a notification.", color = Muted, fontSize = 9.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -465,7 +475,7 @@ fun JarvisHome(
                     title = { Text("Your privacy") },
                     text = {
                         Text(
-                            "Chat history and the backend access token are encrypted in app-private storage using keys held by Android Keystore. Existing plain local history is encrypted the next time it is loaded. The backend URL is stored locally as configuration. When a trusted backend is configured, JARVIS sends your latest message and up to 20 recent conversation messages to that server for context. Only connect a server you trust.\n\nVoice input starts only after you tap MIC and grant permission; Android speech recognition may use your device's configured recognition service. Voice replies use your installed text-to-speech engine.\n\nUse CLEAR to delete the conversation saved on this device. Clearing local history does not delete copies already sent to a backend.",
+                            "Chat history and the backend access token are encrypted in app-private storage using keys held by Android Keystore. Existing plain local history is encrypted the next time it is loaded. The backend URL is stored locally as configuration. When a trusted backend is configured, JARVIS sends your latest message and up to 20 recent conversation messages to that server for context. Only connect a server you trust.\n\nVoice input starts only after you tap MIC and grant permission. Optional background listening uses an Android microphone foreground service with a persistent notification and a Stop action; Android's configured speech recognition service processes speech. Voice replies use your installed text-to-speech engine.\n\nUse CLEAR to delete the conversation saved on this device. Clearing local history does not delete copies already sent to a backend.",
                             color = Muted
                         )
                     },
