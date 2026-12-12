@@ -22,19 +22,26 @@ object OfflineAssistant {
         val lower = command.lowercase(Locale.ROOT)
         return when {
             lower == "offline help" || lower == "offline tools" -> help()
-            lower == "time" || lower == "offline time" -> {
+            lower in setOf("time", "offline time", "what time is it", "tell me the time", "समय क्या हुआ है", "टाइम क्या हुआ है") -> {
                 "Local time: " + LocalTime.now().format(DateTimeFormatter.ofPattern("hh:mm a"))
             }
-            lower == "date" || lower == "offline date" -> {
+            lower in setOf("date", "offline date", "what is the date", "today date", "आज की तारीख क्या है", "आज कौन सी तारीख है") -> {
                 "Today: " + LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM uuuu", Locale.ENGLISH))
             }
-            lower.startsWith("calc ") || lower.startsWith("calculate ") -> {
+            lower.startsWith("calc ") || lower.startsWith("calculate ") || lower.startsWith("गणना ") || lower.startsWith("what is ") -> {
                 val expression = command.substringAfter(' ').trim()
+                    .replace(Regex("(?i)\\b(plus|add)\\b"), "+")
+                    .replace(Regex("(?i)\\b(minus|subtract)\\b"), "-")
+                    .replace(Regex("(?i)\\b(times|multiplied by|multiply)\\b"), "*")
+                    .replace(Regex("(?i)\\b(divided by|divide by|divide)\\b"), "/")
+                    .replace(" गुना ", " * ").replace(" भाग ", " / ").replace(" प्लस ", " + ").replace(" माइनस ", " - ")
+                    .replace(Regex("(?i)\\b(jarvis|please)\\b"), "").trim()
                 runCatching {
                     val value = ExpressionParser(expression).parse()
                     "Result: ${numberFormat.format(value)}"
-                }.getOrElse { "I couldn't calculate that. Use numbers and +, -, *, /, parentheses." }
+                }.getOrElse { "Calculation failed. Try: calculate 450 divided by 9, or calc (25 + 5) * 2." }
             }
+            lower in setOf("help", "commands", "what can you do", "offline help", "offline tools") -> help()
             lower.startsWith("convert ") -> convert(command.substring(8).trim())
             lower == "flip coin" || lower == "coin" -> "Coin toss: " + if (Random.nextBoolean()) "Heads" else "Tails"
             lower == "roll dice" || lower == "dice" -> "Dice: ${Random.nextInt(1, 7)}"
@@ -64,9 +71,10 @@ object OfflineAssistant {
 
     private fun help() = """OFFLINE TOOLS — work without internet
 
-• time — current device time
-• date — today's date
-• calc 125 * (4 + 2) — calculator
+• time / “what time is it” — current device time
+• date / “आज की तारीख क्या है” — today's date
+• calc 125 * (4 + 2) / “calculate 450 divided by 9” — calculator
+• help / “what can you do” — show offline commands
 • convert 5 km to miles — unit conversion
 
 • flip coin / roll dice / roll 20 — random tools
