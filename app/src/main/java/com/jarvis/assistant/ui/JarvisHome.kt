@@ -3,6 +3,9 @@ package com.jarvis.assistant.ui
 import com.jarvis.assistant.ChatMessage
 import androidx.compose.ui.platform.LocalUriHandler
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -11,6 +14,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
@@ -324,11 +328,19 @@ fun JarvisHome(
                         contentPadding = PaddingValues(vertical = 12.dp)
                     ) {
                         items(messages) { message ->
+                            AnimatedVisibility(
+                                visible = true,
+                                enter = fadeIn(animationSpec = tween(260)) + slideInVertically(
+                                    initialOffsetY = { fullHeight -> fullHeight / 7 },
+                                    animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                )
+                            ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start
                             ) {
                                 Surface(
+                                    modifier = Modifier.animateContentSize(animationSpec = tween(220)),
                                     shape = RoundedCornerShape(16.dp),
                                     color = if (message.fromUser) Color(0xD92A1420) else Panel.copy(alpha = 0.88f)
                                 ) {
@@ -364,6 +376,7 @@ fun JarvisHome(
                                         }
                                     }
                                 }
+                            }
                             }
                         }
                     }
