@@ -415,7 +415,7 @@ class MainActivity : ComponentActivity() {
                     brainStatus.value = if (hits.isNotEmpty()) "OFFLINE NEET KNOWLEDGE" else "OFFLINE LIBRARY"
                     if (pendingReplyIndex in conversation.indices) conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = localReply)
                     persistConversation()
-                    if (autoSpeakEnabled.value) speakText(localReply)
+                    if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(localReply)
                 }
             }.start()
             return
