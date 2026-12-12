@@ -20,6 +20,7 @@ data class ChatMessage(val fromUser: Boolean, val text: String, val sources: Lis
 
 class MainActivity : ComponentActivity() {
     private val conversation = mutableStateListOf<ChatMessage>()
+    private val quickNotes = mutableStateListOf<String>()
     private val transcript = mutableStateOf("")
     private val assistantReply = mutableStateOf("Ready when you are.")
     private val brainStatus = mutableStateOf("NOT CONNECTED")
@@ -62,6 +63,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadConversation()
+        quickNotes.addAll(getSharedPreferences("jarvis_local", MODE_PRIVATE).getStringSet("quick_notes_v1", emptySet()).orEmpty().sorted())
         val localPrefs = getSharedPreferences("jarvis_local", MODE_PRIVATE)
         backendUrl.value = localPrefs.getString("backend_url_v1", BuildConfig.JARVIS_API_BASE_URL).orEmpty()
         runCatching { LocalConversationStore.loadClientToken(this) }
@@ -121,6 +123,18 @@ class MainActivity : ComponentActivity() {
                         .putBoolean("auto_speak_v1", autoSpeakEnabled.value).apply()
                 },
                 messages = conversation,
+                notes = quickNotes,
+                onAddNote = { note ->
+                    val clean = note.trim()
+                    if (clean.isNotEmpty() && clean.length <= 500 && quickNotes.size < 50) {
+                        quickNotes.add(0, clean)
+                        localPrefs.edit().putStringSet("quick_notes_v1", quickNotes.toSet()).apply()
+                    }
+                },
+                onDeleteNote = { note ->
+                    quickNotes.remove(note)
+                    localPrefs.edit().putStringSet("quick_notes_v1", quickNotes.toSet()).apply()
+                },
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
                 onResearchClick = ::startResearch,
