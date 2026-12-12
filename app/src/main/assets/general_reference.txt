@@ -1,0 +1,109 @@
+GENERAL OFFLINE REFERENCE — JARVIS
+Version: 1
+Scope: concise foundational reference notes for offline lookup.
+These notes are educational summaries, not a substitute for a full textbook.
+
+MATHEMATICS
+Arithmetic: Addition combines quantities; subtraction finds a difference; multiplication is repeated addition; division partitions a quantity into equal groups.
+Order of operations: Evaluate parentheses first, then exponents, then multiplication and division from left to right, then addition and subtraction from left to right.
+Fractions: For nonzero b and d, a/b + c/d = (ad + bc)/bd. Multiplication: (a/b)(c/d) = ac/bd. Division by c/d means multiplying by d/c, where c is nonzero.
+Percentage: x percent of y equals (x/100) times y. Percentage change equals (new value minus original value) divided by original value, multiplied by 100 percent.
+Ratio: A ratio compares quantities by division. Equivalent ratios are formed by multiplying or dividing both terms by the same nonzero number.
+Average: Arithmetic mean equals the sum of values divided by the number of values.
+Prime number: An integer greater than 1 with exactly two positive divisors, 1 and itself. The number 1 is neither prime nor composite.
+GCD: Greatest common divisor is the largest positive integer that divides each given integer.
+LCM: Least common multiple is the smallest positive integer divisible by each given positive integer.
+Pythagorean theorem: In a right triangle, a² + b² = c², where c is the hypotenuse.
+Circle: Circumference C = 2πr. Area A = πr².
+Speed: Average speed = total distance / total time. For uniform motion, distance = speed × time.
+Density: Density = mass / volume.
+Simple interest: SI = principal × annual rate × time / 100, when rate is a percentage and time is in years.
+Compound growth: For annual compounding, amount A = P(1 + r/100)^t, where P is principal, r is annual percentage rate, and t is years. This is a mathematical formula, not a recommendation.
+
+PHYSICS
+SI base quantities and units: length metre (m), mass kilogram (kg), time second (s), electric current ampere (A), thermodynamic temperature kelvin (K), amount of substance mole (mol), luminous intensity candela (cd).
+Newton's first law: An object remains at rest or in uniform straight-line motion unless acted on by a net external force.
+Newton's second law: Net force equals rate of change of momentum; for constant mass, F = ma.
+Newton's third law: When object A exerts a force on object B, B exerts an equal-magnitude, opposite-direction force on A. The forces act on different objects.
+Work: For a constant force, work W = F s cos θ, where θ is the angle between force and displacement.
+Kinetic energy: KE = 1/2 mv².
+Gravitational potential energy near Earth's surface: U = mgh, relative to a chosen zero level.
+Momentum: p = mv.
+Power: Average power = work / time. For constant force and velocity, P = F·v.
+Pressure: Pressure = normal force / area.
+Ohm's law: For an ohmic conductor under constant physical conditions, V = IR.
+Electrical power: P = VI = I²R = V²/R for an ohmic resistor.
+Wave relation: Wave speed v = frequency f × wavelength λ.
+Frequency: Number of complete cycles per second; SI unit hertz (Hz).
+Temperature: Kelvin temperature T(K) = Celsius temperature t(°C) + 273.15.
+Light speed: Speed of light in vacuum is exactly 299,792,458 m/s.
+
+CHEMISTRY
+Atom: Smallest unit of an element that retains its chemical identity.
+Element: Pure substance consisting of atoms with the same number of protons.
+Molecule: Two or more atoms chemically bonded as a discrete unit.
+Ion: Atom or group of atoms with a net electric charge due to loss or gain of electrons.
+Proton: Positively charged particle in the atomic nucleus.
+Neutron: Electrically neutral particle in the atomic nucleus.
+Electron: Negatively charged subatomic particle.
+Atomic number: Number of protons in the nucleus.
+Mass number: Total number of protons and neutrons in a nucleus.
+Isotopes: Atoms of the same element with the same proton number but different neutron numbers.
+Ionic bond: Electrostatic attraction between oppositely charged ions.
+Covalent bond: Chemical bond involving shared electron pair(s).
+pH: In dilute aqueous solution, pH is defined as −log10 of hydrogen-ion activity; school-level approximations often use concentration.
+Mole: SI unit for amount of substance. One mole contains exactly 6.02214076 × 10²³ specified elementary entities.
+Water: A molecule contains two hydrogen atoms and one oxygen atom; formula H₂O.
+Conservation of mass: In a closed system during an ordinary chemical reaction, total mass of reactants equals total mass of products.
+
+BIOLOGY
+Cell: Basic structural and functional unit of living organisms.
+Prokaryotic cell: Cell without a membrane-bound nucleus; its DNA is located in a nucleoid region.
+Eukaryotic cell: Cell with a membrane-bound nucleus and membrane-bound organelles.
+Cell membrane: Selectively permeable boundary that regulates exchange between cell and surroundings.
+Nucleus: In eukaryotic cells, a membrane-bound organelle containing most of the cell's genetic material.
+Mitochondrion: Organelle involved in aerobic respiration and ATP production.
+Ribosome: Cellular structure that synthesizes proteins using mRNA instructions.
+DNA: Deoxyribonucleic acid; hereditary material in cellular organisms, storing genetic information.
+RNA: Ribonucleic acid; participates in gene expression and protein synthesis, with several types and functions.
+Gene: A sequence of DNA that contributes to a functional product, such as a protein or functional RNA.
+Photosynthesis: Light-driven process in which photosynthetic organisms convert carbon dioxide and water into organic compounds; oxygen is released in oxygenic photosynthesis.
+Cellular respiration: Set of metabolic pathways that extract energy from molecules and transfer it to ATP.
+Enzyme: Biological catalyst, usually a protein, that speeds a reaction without being consumed overall.
+Homeostasis: Regulation of internal conditions within ranges compatible with life.
+Evolution: Change in heritable characteristics of populations across generations.
+Ecosystem: Community of organisms interacting with each other and with their physical environment.
+
+EARTH AND SPACE
+Solar System: The Sun and objects gravitationally bound to it, including eight planets, dwarf planets, moons, asteroids and comets.
+Earth: Third planet from the Sun; it has one natural satellite, the Moon.
+Moon: Earth's natural satellite; its phases result from the changing visible fraction of its sunlit half as it orbits Earth.
+Rotation: Spinning of a body around its axis. Earth's rotation produces the daily cycle of day and night.
+Revolution: Orbital motion of one body around another. Earth's orbit around the Sun defines the year.
+Weather: Short-term state of the atmosphere at a place and time.
+Climate: Long-term statistical pattern of weather in a region, commonly assessed over periods of decades.
+Water cycle: Continuous movement of water through evaporation, condensation, precipitation, infiltration and runoff.
+
+COMPUTING AND INTERNET
+Algorithm: A finite, well-defined sequence of steps for solving a problem or performing a computation.
+Data: Recorded representations of facts, observations or measurements.
+Bit: A binary digit, either 0 or 1.
+Byte: A group of 8 bits.
+CPU: Central processing unit; executes program instructions and coordinates computation.
+RAM: Volatile working memory used by running programs; contents are generally lost when power is removed.
+Storage: Non-volatile memory such as flash or a solid-state drive that retains data without power.
+Operating system: System software that manages hardware resources and provides services to applications.
+Internet: Global system of interconnected networks that communicate using the Internet protocol suite.
+HTTP: Application-layer protocol used for communication between web clients and servers.
+HTTPS: HTTP protected by TLS, providing encryption and authentication for the connection.
+Encryption: Transformation of readable data into ciphertext using an algorithm and key, so it can be read only by parties with appropriate access.
+Artificial intelligence: Field of computing concerned with systems that perform tasks such as perception, prediction, language processing and decision support.
+
+GENERAL SCIENCE
+Gravity: Attractive interaction between objects with mass. Near Earth's surface, gravitational acceleration is approximately 9.8 m/s², varying slightly by location.
+Scientific method: A systematic approach involving observations, questions, testable hypotheses, measurements, analysis and revision in light of evidence.
+Hypothesis: A testable proposed explanation or prediction.
+Theory in science: A well-substantiated explanatory framework supported by multiple lines of evidence; it is not merely a guess.
+Correlation: Statistical association between variables; correlation alone does not establish causation.
+Accuracy: Closeness of a measurement to an accepted reference value.
+Precision: Closeness of repeated measurements to one another.
