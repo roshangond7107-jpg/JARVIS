@@ -24,6 +24,7 @@ class BackgroundVoiceService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var active = false
+    private var paused = false
     private var language = "AUTO"
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -34,8 +35,18 @@ class BackgroundVoiceService : Service() {
                 stopVoiceService()
                 return START_NOT_STICKY
             }
+            ACTION_PAUSE -> {
+                pauseRecognition()
+                return START_NOT_STICKY
+            }
+            ACTION_RESUME -> {
+                language = intent.getStringExtra(EXTRA_LANGUAGE) ?: language
+                if (active) { paused = false; beginRecognition() }
+                return START_NOT_STICKY
+            }
             ACTION_START -> {
                 language = intent.getStringExtra(EXTRA_LANGUAGE) ?: "AUTO"
+                paused = false
                 if (!SpeechRecognizer.isRecognitionAvailable(this)) {
                     publishState(false)
                     stopSelf()
@@ -52,7 +63,7 @@ class BackgroundVoiceService : Service() {
     }
 
     private fun beginRecognition() {
-        if (!active) return
+        if (!active || paused) return
         runCatching {
             recognizer?.destroy()
             recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
@@ -68,16 +79,16 @@ class BackgroundVoiceService : Service() {
                         val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull()?.trim().orEmpty()
                         if (phrase.isNotBlank() && active) {
+                            pauseRecognition()
                             sendBroadcast(Intent(ACTION_PHRASE).setPackage(packageName)
                                 .putExtra(EXTRA_PHRASE, phrase))
-                        }
-                        scheduleRestart(350)
+                        } else scheduleRestart(350)
                     }
 
                     override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
 
                     override fun onError(error: Int) {
-                        if (!active) return
+                        if (!active || paused) return
                         // A fresh recognizer avoids providers that remain busy after an error.
                         scheduleRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1200 else 650)
                     }
@@ -101,7 +112,15 @@ class BackgroundVoiceService : Service() {
 
     private fun scheduleRestart(delay: Long) {
         handler.removeCallbacksAndMessages(null)
-        if (active) handler.postDelayed({ beginRecognition() }, delay)
+        if (active && !paused) handler.postDelayed({ beginRecognition() }, delay)
+    }
+
+    private fun pauseRecognition() {
+        paused = true
+        handler.removeCallbacksAndMessages(null)
+        runCatching { recognizer?.cancel() }
+        recognizer?.destroy()
+        recognizer = null
     }
 
     private fun buildNotification(): Notification {
@@ -140,6 +159,7 @@ class BackgroundVoiceService : Service() {
 
     private fun stopVoiceService() {
         active = false
+        paused = true
         handler.removeCallbacksAndMessages(null)
         runCatching { recognizer?.stopListening() }
         recognizer?.destroy()
@@ -160,6 +180,8 @@ class BackgroundVoiceService : Service() {
     companion object {
         const val ACTION_START = "com.jarvis.assistant.voice.START"
         const val ACTION_STOP = "com.jarvis.assistant.voice.STOP"
+        const val ACTION_PAUSE = "com.jarvis.assistant.voice.PAUSE"
+        const val ACTION_RESUME = "com.jarvis.assistant.voice.RESUME"
         const val ACTION_PHRASE = "com.jarvis.assistant.voice.PHRASE"
         const val ACTION_STATE = "com.jarvis.assistant.voice.STATE"
         const val EXTRA_LANGUAGE = "language"
