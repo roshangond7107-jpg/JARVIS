@@ -23,6 +23,8 @@ import java.util.Locale
 data class ChatMessage(val fromUser: Boolean, val text: String, val sources: List<ChatSource> = emptyList())
 
 class MainActivity : ComponentActivity() {
+    private lateinit var offlineLearningCoordinator: OfflineLearningCoordinator
+    private val offlineLearningReady = mutableStateOf(false)
     private val conversation = mutableStateListOf<ChatMessage>()
     private val quickNotes = mutableStateListOf<String>()
     private val transcript = mutableStateOf("")
@@ -90,6 +92,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        offlineLearningCoordinator = OfflineLearningCoordinator(this)
+        Thread {
+            runCatching { OfflineNeetKnowledgeBootstrap.seed(this, offlineLearningCoordinator) }
+                .onSuccess { runOnUiThread { offlineLearningReady.value = true } }
+                .onFailure { runOnUiThread { assistantReply.value = "Offline NEET library could not be prepared: ${it.message ?: "storage error"}" } }
+        }.start()
         loadConversation()
         val voiceFilter = IntentFilter().apply {
             addAction(BackgroundVoiceService.ACTION_PHRASE)
@@ -129,6 +137,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             JarvisHome(
                 appVersion = BuildConfig.VERSION_NAME,
+                onNeetKnowledgeClick = { sendMessage("NEET knowledge status") },
                 transcript = transcript.value,
                 reply = assistantReply.value,
                 brainStatus = brainStatus.value,
@@ -272,6 +281,19 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        if (spokenCommand in setOf("neet knowledge status", "neet status", "offline neet status")) {
+            val statusReply = if (!offlineLearningReady.value) {
+                "Offline NEET library is still being prepared on this device. Please try again in a moment."
+            } else {
+                val chapters = offlineLearningCoordinator.learnedSourceIds()
+                "OFFLINE NEET LIBRARY\\n${chapters.size} chapters indexed\\n${offlineLearningCoordinator.storedKnowledgeChunkCount()} searchable knowledge chunks\\n\\n" +
+                    chapters.joinToString("\\n") { it.substringAfter("neet11-physics-").replace('-', ' ').replaceFirstChar { ch -> ch.uppercase() } } +
+                    "\\n\\nCurrently available: Class 11 Physics — Thermodynamics, Kinetic Theory, Oscillations and Waves. Biology and remaining Physics chapters are not included yet."
+            }
+            finishLocalCommand(statusReply)
+            return
+        }
+
         // Explicit utility commands are handled locally before any backend check or network call.
         val offlineResult = OfflineAssistant.handle(cleanMessage)
         if (offlineResult != null) {
@@ -285,11 +307,28 @@ class MainActivity : ComponentActivity() {
         }
 
         if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
-            val message = "Connect a trusted HTTPS server and access token using BACKEND settings before starting an AI conversation."
-            assistantReply.value = message
-            brainStatus.value = "NOT CONNECTED"
-            conversation.add(ChatMessage(fromUser = false, text = message))
-            persistConversation()
+            sending.value = true
+            assistantReply.value = if (offlineLearningReady.value) "Searching the offline NEET library…" else "Preparing offline NEET library…"
+            val pendingReplyIndex = conversation.size
+            conversation.add(ChatMessage(fromUser = false, text = assistantReply.value))
+            Thread {
+                val hits = if (offlineLearningReady.value) runCatching { offlineLearningCoordinator.search(cleanMessage, 4) }.getOrDefault(emptyList()) else emptyList()
+                val localReply = when {
+                    hits.isNotEmpty() -> "OFFLINE NEET KNOWLEDGE · SOURCE-BASED\\n\\n" + hits.take(3).joinToString("\\n\\n") { hit ->
+                        "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]\\n" + hit.text.take(720)
+                    } + "\\n\\nThis is retrieved study material, not a generated full explanation. Ask a more specific question to narrow the result."
+                    !offlineLearningReady.value -> "The offline NEET library is still being prepared. Please try again shortly."
+                    else -> "I couldn't find this topic in the material currently stored offline. This pack currently contains four Class 11 Physics chapters; Biology and the remaining syllabus still need to be added."
+                }
+                runOnUiThread {
+                    sending.value = false
+                    assistantReply.value = localReply
+                    brainStatus.value = if (hits.isNotEmpty()) "OFFLINE NEET KNOWLEDGE" else "OFFLINE LIBRARY"
+                    if (pendingReplyIndex in conversation.indices) conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = localReply)
+                    persistConversation()
+                    if (autoSpeakEnabled.value) speakText(localReply)
+                }
+            }.start()
             return
         }
         sending.value = true
@@ -383,6 +422,7 @@ class MainActivity : ComponentActivity() {
         pendingSpeech = null
         textToSpeech?.stop()
         speaking.value = false
+        if (::offlineLearningCoordinator.isInitialized) offlineLearningCoordinator.close()
     }
 
     private fun startResearch() {
