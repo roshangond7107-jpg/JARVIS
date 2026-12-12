@@ -45,5 +45,10 @@ class OfflineAssistantTest {
     @Test
     fun supportedUnitConversionWorksOffline() {
         assertEquals("5 KM = 3.1069 MI", OfflineAssistant.handle("convert 5 km to miles"))
+        assertEquals("250 CM = 2.5 M", OfflineAssistant.handle("convert 250 cm to m"))
+        assertEquals("750 ML = 0.75 L", OfflineAssistant.handle("convert 750 ml to liters"))
+        assertEquals("2 H = 120 MIN", OfflineAssistant.handle("convert 2 hours to minutes"))
+        assertEquals("20 C = 68 F", OfflineAssistant.handle("convert 20 c to f"))
+        assertEquals("1000 G = 1 KG", OfflineAssistant.handle("convert 1000 g to kg"))
     }
 }
