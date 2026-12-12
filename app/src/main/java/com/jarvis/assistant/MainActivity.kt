@@ -309,8 +309,8 @@ class MainActivity : ComponentActivity() {
             val notesReply = if (quickNotes.isEmpty()) {
                 "You don't have any saved quick notes yet. Say: note followed by your note."
             } else {
-                "YOUR SAVED NOTES (stored on this device)\\n\\n" +
-                    quickNotes.mapIndexed { index, note -> "${index + 1}. $note" }.joinToString("\\n")
+                "YOUR SAVED NOTES (stored on this device)\n\n" +
+                    quickNotes.mapIndexed { index, note -> "${index + 1}. $note" }.joinToString("\n")
             }
             finishLocalCommand(notesReply)
             return
