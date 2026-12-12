@@ -237,6 +237,39 @@ class MainActivity : ComponentActivity() {
         persistConversation()
         val recentContext = conversation.dropLast(1).takeLast(20)
 
+        // Device-only voice commands run before any backend/network access.
+        val spokenCommand = cleanMessage.lowercase(Locale.ROOT).removePrefix("jarvis").trim().trimStart(',', ':')
+        when {
+            spokenCommand in setOf("stop speaking", "stop talking", "चुप हो जाओ", "बोलना बंद करो") -> { stopSpeaking(); finishLocalCommand("Okay. Voice output stopped."); return }
+            spokenCommand in setOf("stop listening", "turn off listening", "सुनना बंद करो") -> {
+                startService(Intent(this, BackgroundVoiceService::class.java).setAction(BackgroundVoiceService.ACTION_STOP))
+                backgroundListening.value = false; listening.value = false; finishLocalCommand("Background listening stopped."); return
+            }
+            spokenCommand in setOf("switch to hindi", "hindi mode", "हिंदी में बोलो", "हिंदी में बात करो") -> { setLanguageMode("HINDI"); finishLocalCommand("हिंदी मोड चालू है।"); return }
+            spokenCommand in setOf("switch to english", "english mode", "speak english") -> { setLanguageMode("ENGLISH"); finishLocalCommand("English mode is on."); return }
+            spokenCommand in setOf("switch to hinglish", "hinglish mode") -> { setLanguageMode("HINGLISH"); finishLocalCommand("Hinglish mode is on."); return }
+            spokenCommand in setOf("explain like a teacher", "teacher mode", "tutor mode") -> {
+                conversationMode.value = "TUTOR"
+                getSharedPreferences("jarvis_local", MODE_PRIVATE).edit().putString("conversation_mode_v1", "TUTOR").apply()
+                finishLocalCommand("Tutor style selected. It applies to AI replies when a backend is connected."); return
+            }
+            spokenCommand in setOf("read the answer", "read that", "speak the answer", "जवाब पढ़ो") -> { speakReply(); finishLocalCommand("Reading the latest answer."); return }
+            spokenCommand.startsWith("take a note ") || spokenCommand.startsWith("note ") || spokenCommand.startsWith("याद रखना ") || spokenCommand.startsWith("नोट ") -> {
+                val note = when {
+                    spokenCommand.startsWith("take a note ") -> spokenCommand.removePrefix("take a note ")
+                    spokenCommand.startsWith("note ") -> spokenCommand.removePrefix("note ")
+                    spokenCommand.startsWith("याद रखना ") -> spokenCommand.removePrefix("याद रखना ")
+                    else -> spokenCommand.removePrefix("नोट ")
+                }.trim()
+                if (note.isNotBlank() && note.length <= 500 && quickNotes.size < 50) {
+                    quickNotes.add(0, note)
+                    getSharedPreferences("jarvis_local", MODE_PRIVATE).edit().putStringSet("quick_notes_v1", quickNotes.toSet()).apply()
+                    finishLocalCommand("Saved locally in Quick Notes.")
+                } else finishLocalCommand("Could not save note. Keep it under 500 characters and make room in Quick Notes.")
+                return
+            }
+        }
+
         // Explicit utility commands are handled locally before any backend check or network call.
         val offlineResult = OfflineAssistant.handle(cleanMessage)
         if (offlineResult != null) {
@@ -296,6 +329,21 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    private fun setLanguageMode(mode: String) {
+        languageMode.value = mode
+        getSharedPreferences("jarvis_local", MODE_PRIVATE).edit().putString("language_mode_v1", mode).apply()
+        if (backgroundListening.value) startService(Intent(this, BackgroundVoiceService::class.java).setAction(BackgroundVoiceService.ACTION_START).putExtra(BackgroundVoiceService.EXTRA_LANGUAGE, mode))
+    }
+
+    private fun finishLocalCommand(reply: String) {
+        assistantReply.value = reply
+        brainStatus.value = "OFFLINE COMMAND"
+        conversation.add(ChatMessage(fromUser = false, text = reply))
+        if (conversation.size > 100) conversation.removeAt(0)
+        persistConversation()
+        if (autoSpeakEnabled.value) speakText(reply)
+    }
+
     private fun clearConversation() {
         if (sending.value) return
         runCatching { LocalConversationStore.clear(this) }
