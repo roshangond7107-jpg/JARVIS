@@ -100,7 +100,7 @@ object OfflineAssistant {
 • binary 42 / hex 42 / decimal 101010 — number bases
 • uuid — generate a unique ID
 • weekday 2026-12-25 / days until 2026-12-25 / leap year 2028
-• percent 15 of 240 — percentage calculator
+• percent 15 of 240 — percentage calculator\n• average 10 20 30 / prime 97 / factorial 5\n• gcd 24 18 / lcm 24 18 / discount 20 of 500 / tip 10 of 500\n• simple interest 1000 5 2 — principal, annual rate %, years
 
 These tools run on this phone. For open-ended questions, connect an AI backend."""
 
