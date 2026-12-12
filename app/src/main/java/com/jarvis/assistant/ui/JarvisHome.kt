@@ -84,6 +84,9 @@ fun JarvisHome(
     autoSpeakEnabled: Boolean,
     onToggleAutoSpeak: () -> Unit,
     messages: List<ChatMessage>,
+    notes: List<String>,
+    onAddNote: (String) -> Unit,
+    onDeleteNote: (String) -> Unit,
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
     onResearchClick: () -> Unit,
@@ -102,6 +105,8 @@ fun JarvisHome(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showBackendDialog by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(false) }
+    var showNotes by remember { mutableStateOf(false) }
+    var noteDraft by remember { mutableStateOf("") }
     var backendUrlDraft by remember { mutableStateOf(backendUrl) }
     var backendTokenDraft by remember { mutableStateOf("") }
     MaterialTheme(colorScheme = darkColorScheme(
@@ -126,6 +131,8 @@ fun JarvisHome(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("J.A.R.V.I.S.", color = Color(0xFFEAF4FA), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("NOTES", modifier = Modifier.clickable { showNotes = true }.padding(6.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
                     if (messages.isNotEmpty() && !sending) {
                         Text(
                             "CLEAR",
@@ -135,6 +142,7 @@ fun JarvisHome(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.2.sp
                         )
+                    }
                     }
                 }
 
@@ -349,6 +357,45 @@ fun JarvisHome(
                     }
                 }
                 }
+            }
+            if (showNotes) {
+                AlertDialog(
+                    onDismissRequest = { showNotes = false; noteDraft = "" },
+                    title = { Text("Quick notes") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Saved on this device. Works offline.", color = Muted, fontSize = 11.sp)
+                            OutlinedTextField(
+                                value = noteDraft,
+                                onValueChange = { if (it.length <= 500) noteDraft = it },
+                                label = { Text("Write a note") },
+                                modifier = Modifier.fillMaxWidth(),
+                                minLines = 2,
+                                maxLines = 4
+                            )
+                            if (notes.isEmpty()) Text("No notes yet.", color = Muted, fontSize = 12.sp)
+                            else Column(modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                notes.forEach { note ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(note, modifier = Modifier.weight(1f), color = Color(0xFFEAF4FA), fontSize = 12.sp)
+                                        TextButton(onClick = { onDeleteNote(note) }) { Text("DELETE", color = Muted, fontSize = 9.sp) }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(enabled = noteDraft.isNotBlank() && notes.size < 50, onClick = { onAddNote(noteDraft); noteDraft = "" }) {
+                            Text("Save note", color = Cyan)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showNotes = false; noteDraft = "" }) { Text("Close", color = Muted) }
+                    },
+                    containerColor = Panel,
+                    titleContentColor = Color(0xFFEAF4FA),
+                    textContentColor = Muted
+                )
             }
             if (showBackendDialog) {
                 AlertDialog(
