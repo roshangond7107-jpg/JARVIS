@@ -75,6 +75,13 @@ class MainActivity : ComponentActivity() {
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { startBackgroundVoiceService() }
 
+    private val intelligenceNotificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+                .putBoolean("intelligence_notification_permission_asked", true).apply()
+            if (granted) JarvisNotificationScheduler.schedule(this)
+        }
+
     private val speechLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             listening.value = false
@@ -228,6 +235,20 @@ class MainActivity : ComponentActivity() {
                         .onFailure { assistantReply.value = "Could not remove backend credentials securely." }
                 }
             )
+        }
+        configureIntelligenceNotifications()
+    }
+
+    private fun configureIntelligenceNotifications() {
+        if (Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        ) {
+            JarvisNotificationScheduler.schedule(this)
+            return
+        }
+        val prefs = getSharedPreferences("jarvis_local", MODE_PRIVATE)
+        if (!prefs.getBoolean("intelligence_notification_permission_asked", false)) {
+            intelligenceNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
