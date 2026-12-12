@@ -17,7 +17,7 @@ object OfflineLearningEngine {
 
     fun learn(sourceId: String, subject: String, classLevel: Int, chapter: String, rawText: String): LearningResult {
         require(sourceId.isNotBlank()) { "A source ID is required." }
-        require(classLevel == 11 || classLevel == 12) { "Class level must be 11 or 12." }
+        require(classLevel in 0..12) { "Class level must be 0 (general reference) or 1 to 12." }
         require(rawText.isNotBlank()) { "No study content was supplied." }
         val passes = mutableListOf<LearningPass>()
         var text = rawText.removePrefix("\uFEFF")
