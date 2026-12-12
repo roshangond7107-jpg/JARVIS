@@ -51,6 +51,11 @@ class OfflineConversationEngineTest {
         assertEquals(false, OfflineConversationEngine.isStudyRequest("What are you doing today?"))
     }
     @Test
+    fun respondsToCasualSmallTalkWithoutStudyRouting() {
+        assertTrue(OfflineConversationEngine.respond("I am bored, talk to me")!!.contains("ready to chat"))
+        assertTrue(OfflineConversationEngine.respond("क्या चल रहा है", "HINDI")!!.contains("बात करने के लिए तैयार"))
+    }
+    @Test
     fun leavesUnknownQuestionsForKnowledgeSearch() {
         assertNull(OfflineConversationEngine.respond("Who won a specific local event yesterday?"))
     }
