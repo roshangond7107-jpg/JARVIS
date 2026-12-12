@@ -85,7 +85,7 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
 
     private fun convert(raw: String): String {
         val match = Regex(
-            """^(-?\\d+(?:\\.\\d+)?)\\s*(km|kilometers?|mi|miles?|kg|kilograms?|lb|lbs|cm|centimeters?|in|inches?|c|°c|f|°f)\\s+to\\s+(km|kilometers?|mi|miles?|kg|kilograms?|lb|lbs|cm|centimeters?|in|inches?|c|°c|f|°f)$""",
+            """^(-?\d+(?:\.\d+)?)\s*(km|kilometers?|mi|miles?|kg|kilograms?|lb|lbs|cm|centimeters?|in|inches?|c|°c|f|°f)\s+to\s+(km|kilometers?|mi|miles?|kg|kilograms?|lb|lbs|cm|centimeters?|in|inches?|c|°c|f|°f)$""",
             RegexOption.IGNORE_CASE
         ).find(raw) ?: return "Try: convert 5 km to miles, convert 70 kg to lb, or convert 20 c to f."
         val amount = match.groupValues[1].toDouble()
