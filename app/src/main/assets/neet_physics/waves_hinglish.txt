@@ -1,0 +1,50 @@
+CLASS 11 PHYSICS | WAVES | HINGLISH EXPLANATION
+Source alignment: user-uploaded NCERT Chapter 14. Concept companion to the English notes; not a verbatim line-by-line textbook reproduction.
+
+1. WAVE KYA TRANSFER KARTI HAI?
+Wave ek travelling disturbance hai. Ye energy/information ko ek jagah se doosri jagah le jaati hai. Medium ke particles apni equilibrium position ke around oscillate karte hain; poora medium wave ke saath travel nahi karta.
+
+2. WAVE KE TYPES
+Mechanical waves ko material medium chahiye; vacuum mein travel nahi kar sakti. Examples: string waves, sound, seismic waves.
+Electromagnetic waves ko medium nahi chahiye; vacuum mein travel kar sakti hain. Vacuum mein speed c≈3.00×10⁸ m/s.
+Transverse: medium particles ka displacement propagation direction ke perpendicular.
+Longitudinal: displacement propagation direction ke parallel; compressions aur rarefactions bante hain. Air mein sound longitudinal hoti hai.
+
+3. PROGRESSIVE HARMONIC WAVE
++x direction mein wave: y(x,t)=A sin(kx−ωt+φ). −x direction ke liye kx aur ωt ke beech sign reverse hota hai.
+A amplitude, k=2π/λ wave number, ω=2πf angular frequency, φ phase constant. Wavelength λ same phase wale nearest points ke beech distance.
+Wave speed v=ω/k=fλ.
+Same instant par Δx distance se separated points ka phase difference kΔx=2πΔx/λ.
+
+4. WAVE SPEED
+Speed medium ki properties par depend karti hai.
+Stretched string: v=√(T/μ), T string tension aur μ mass per unit length.
+Fluid mein longitudinal wave: elasticity aur density speed decide karte hain.
+Gas mein sound speed: v=√(γP/ρ)=√(γRT/M).
+Same medium mein source frequency badle to wavelength adjust hoti hai; v=fλ. Source frequency ko wave speed samajhna galat hai.
+
+5. SUPERPOSITION
+Linear medium mein multiple waves overlap karein to resultant displacement individual displacements ka algebraic sum hota hai.
+Constructive interference: waves reinforce karti hain. Destructive: waves oppose karti hain. Displacements add hote hain, wave speeds nahi.
+
+6. REFLECTION
+String ke fixed end se reflected pulse invert hota hai (phase reversal). Free end se reflect hone par invert nahi hota, ideal case mein same phase rehta hai. Boundary condition reflected phase decide karti hai.
+
+7. STANDING WAVES
+Same amplitude aur frequency ki do waves opposite directions mein travel karke superpose karein to standing wave ban sakti hai.
+Node: displacement hamesha zero. Antinode: maximum amplitude.
+Adjacent nodes ka gap λ/2. Nearest node-antinode gap λ/4.
+Ideal standing wave mein net energy transport along string nahi hota.
+Dono ends fixed string: λn=2L/n; fn=nv/(2L), n=1,2,3... . n=1 fundamental; higher n harmonics. Fixed ends dono nodes hote hain.
+
+8. BEATS
+Thodi different frequencies f1 aur f2 ki sound waves superpose karein to loudness periodically badhti-ghatti hai. Beat frequency fbeat=|f1−f2|.
+Nearby frequencies compare karne mein beats useful hain. Difference bahut zyada ho to distinct beats sunai nahi dete.
+
+9. QUICK RECALL / COMMON ERRORS
+• v=fλ; units consistent rakho.
+• k rad/m aur ω rad/s.
+• Longitudinal wave: compression high pressure/density, rarefaction low pressure/density.
+• Travelling wave aur standing wave alag hain.
+• Fixed-fixed string: both ends nodes.
+• Wave medium ko overall transport nahi karti; energy transfer karti hai.
