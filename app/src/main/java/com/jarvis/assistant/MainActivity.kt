@@ -286,9 +286,9 @@ class MainActivity : ComponentActivity() {
                 "Offline NEET library is still being prepared on this device. Please try again in a moment."
             } else {
                 val chapters = offlineLearningCoordinator.learnedSourceIds()
-                "OFFLINE NEET LIBRARY\\n${chapters.size} chapters indexed\\n${offlineLearningCoordinator.storedKnowledgeChunkCount()} searchable knowledge chunks\\n\\n" +
-                    chapters.joinToString("\\n") { it.substringAfter("neet11-physics-").replace('-', ' ').replaceFirstChar { ch -> ch.uppercase() } } +
-                    "\\n\\nCurrently available: Class 11 Physics — Thermodynamics, Kinetic Theory, Oscillations and Waves. Biology and remaining Physics chapters are not included yet."
+                "OFFLINE NEET LIBRARY\n${chapters.size} chapters indexed\n${offlineLearningCoordinator.storedKnowledgeChunkCount()} searchable knowledge chunks\n\n" +
+                    chapters.joinToString("\n") { it.substringAfter("neet11-physics-").replace('-', ' ').replaceFirstChar { ch -> ch.uppercase() } } +
+                    "\n\nCurrently available: Class 11 Physics — Thermodynamics, Kinetic Theory, Oscillations and Waves. Biology and remaining Physics chapters are not included yet."
             }
             finishLocalCommand(statusReply)
             return
@@ -314,9 +314,9 @@ class MainActivity : ComponentActivity() {
             Thread {
                 val hits = if (offlineLearningReady.value) runCatching { offlineLearningCoordinator.search(cleanMessage, 4) }.getOrDefault(emptyList()) else emptyList()
                 val localReply = when {
-                    hits.isNotEmpty() -> "OFFLINE NEET KNOWLEDGE · SOURCE-BASED\\n\\n" + hits.take(3).joinToString("\\n\\n") { hit ->
-                        "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]\\n" + hit.text.take(720)
-                    } + "\\n\\nThis is retrieved study material, not a generated full explanation. Ask a more specific question to narrow the result."
+                    hits.isNotEmpty() -> "OFFLINE NEET KNOWLEDGE · SOURCE-BASED\n\n" + hits.take(3).joinToString("\n\n") { hit ->
+                        "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]\n" + hit.text.take(720)
+                    } + "\n\nThis is retrieved study material, not a generated full explanation. Ask a more specific question to narrow the result."
                     !offlineLearningReady.value -> "The offline NEET library is still being prepared. Please try again shortly."
                     else -> "I couldn't find this topic in the material currently stored offline. This pack currently contains four Class 11 Physics chapters; Biology and the remaining syllabus still need to be added."
                 }
