@@ -174,6 +174,7 @@ class MainActivity : ComponentActivity() {
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
                 onResearchClick = ::startResearch,
+                onOpenNeetCalculator = {},
                 onMicClick = ::requestVoiceInput,
                 onSpeakClick = { if (speaking.value) stopSpeaking() else speakReply() },
                 onClearHistory = ::clearConversation,
