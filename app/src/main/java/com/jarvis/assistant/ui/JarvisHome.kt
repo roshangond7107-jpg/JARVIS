@@ -125,18 +125,15 @@ fun JarvisHome(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("J.A.R.V.I.S.", color = Color(0xFFEAF4FA), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (messages.isNotEmpty() && !sending) {
-                            Text(
-                                "CLEAR",
-                                modifier = Modifier.clickable { showClearDialog = true }.padding(6.dp),
-                                color = Muted,
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 1.2.sp
-                            )
-                        }
-                        Text("INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 1.6.sp)
+                    if (messages.isNotEmpty() && !sending) {
+                        Text(
+                            "CLEAR",
+                            modifier = Modifier.clickable { showClearDialog = true }.padding(6.dp),
+                            color = Muted,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.2.sp
+                        )
                     }
                 }
 
@@ -179,14 +176,6 @@ fun JarvisHome(
                     Spacer(Modifier.height(7.dp))
                     Text(reply, color = Color(0xFF8293A8), fontSize = 12.sp, lineHeight = 19.sp)
                     Spacer(Modifier.height(if (compactLayout) 9.dp else 14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(onClick = onResearchClick, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
-                            Text("RESEARCH", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Surface(onClick = { onSend("Explain a complex topic in simple terms") }, shape = RoundedCornerShape(9.dp), color = Color(0xFF102333)) {
-                            Text("EXPLAIN", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
                     Spacer(Modifier.weight(1f))
                 } else {
                     val chatListState = rememberLazyListState()
@@ -272,20 +261,20 @@ fun JarvisHome(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Surface(onClick = onToggleWebSearch, shape = RoundedCornerShape(9.dp),
                                 color = if (webSearchEnabled) Color(0xFF174456) else Color(0xFF172331)) {
-                                Text(if (webSearchEnabled) "◎ WEB ON" else "◎ WEB OFF",
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                Text(if (webSearchEnabled) "WEB ON" else "WEB OFF",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                                     color = if (webSearchEnabled) Cyan else Muted, fontSize = 8.sp,
-                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
+                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
                             }
                             Surface(onClick = onToggleAutoSpeak, shape = RoundedCornerShape(9.dp),
                                 color = if (autoSpeakEnabled) Color(0xFF174456) else Color(0xFF172331)) {
-                                Text(if (autoSpeakEnabled) "♫ VOICE ON" else "♫ VOICE OFF",
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                Text(if (autoSpeakEnabled) "VOICE ON" else "VOICE OFF",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                                     color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 8.sp,
-                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.7.sp)
+                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
