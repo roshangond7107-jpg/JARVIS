@@ -79,6 +79,7 @@ fun JarvisHome(
     onToggleBackgroundListening: () -> Unit,
     sending: Boolean,
     speaking: Boolean,
+    voiceConversationActive: Boolean,
     webSearchEnabled: Boolean,
     languageMode: String,
     conversationMode: String,
@@ -95,6 +96,7 @@ fun JarvisHome(
     onSend: (String) -> Unit,
     onResearchClick: () -> Unit,
     onMicClick: () -> Unit,
+    onToggleVoiceConversation: () -> Unit,
     onSpeakClick: () -> Unit,
     onClearHistory: () -> Unit,
     backendUrl: String,
@@ -153,7 +155,18 @@ fun JarvisHome(
                     }
                 }
 
-                Text(if (listening) "LISTENING" else if (sending) "PROCESSING" else "AT YOUR SERVICE", color = Cyan, fontSize = 11.sp, letterSpacing = 2.5.sp)
+                val voiceState = when {
+                    speaking -> "SPEAKING"
+                    sending -> "THINKING"
+                    listening || backgroundListening -> "LISTENING"
+                    else -> "STANDBY"
+                }
+                Text(when (voiceState) {
+                    "SPEAKING" -> "JARVIS IS RESPONDING"
+                    "THINKING" -> "PROCESSING YOUR MESSAGE"
+                    "LISTENING" -> "JARVIS IS LISTENING"
+                    else -> "AT YOUR SERVICE"
+                }, color = Cyan, fontSize = 10.sp, letterSpacing = 2.1.sp)
                 Spacer(Modifier.height(5.dp))
                 Text(
                     brainStatus,
@@ -162,7 +175,14 @@ fun JarvisHome(
                     letterSpacing = 1.1.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(5.dp))
+                VoiceReactor(
+                    state = voiceState,
+                    activeSession = voiceConversationActive,
+                    compact = compactLayout,
+                    onClick = onToggleVoiceConversation
+                )
+                Spacer(Modifier.height(5.dp))
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Surface(
                         onClick = { showControls = !showControls },
@@ -223,11 +243,11 @@ fun JarvisHome(
                         Spacer(Modifier.height(7.dp))
                         Surface(onClick = onToggleBackgroundListening, shape = RoundedCornerShape(8.dp),
                             color = if (backgroundListening) Color(0xFF174456) else Color(0xFF172331)) {
-                            Text(if (backgroundListening) "BACKGROUND LISTENING ON · STOP" else "ENABLE BACKGROUND LISTENING",
+                            Text(if (backgroundListening) "VOICE SESSION ON · STOP" else "START ONE-TO-ONE VOICE SESSION",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                 color = if (backgroundListening) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        Text("Microphone stays active until you stop it. Android shows a notification.", color = Muted, fontSize = 9.sp)
+                        Text("JARVIS pauses the microphone while speaking, then listens for your next turn. Android shows a persistent microphone notification.", color = Muted, fontSize = 9.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -628,3 +648,97 @@ private fun BackgroundReactor(active: Boolean) {
         drawCircle(Color(0x1494D8E3), radius * 0.035f, center)
     }
 }
+
+
+@Composable
+private fun VoiceReactor(
+    state: String,
+    activeSession: Boolean,
+    compact: Boolean,
+    onClick: () -> Unit
+) {
+    val transition = rememberInfiniteTransition(label = "jarvis-voice-reactor")
+    val pulse by transition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = when (state) {
+                    "LISTENING" -> 720
+                    "SPEAKING" -> 420
+                    "THINKING" -> 1050
+                    else -> 2400
+                },
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "reactor-pulse"
+    )
+    val accent = when (state) {
+        "LISTENING" -> Color(0xFF54D6FF)
+        "THINKING" -> Color(0xFFFFB86B)
+        "SPEAKING" -> Color(0xFFFF557D)
+        else -> Color(0xFF8B9DB3)
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Surface(
+            onClick = onClick,
+            enabled = ! (state == "THINKING" || state == "SPEAKING"),
+            shape = CircleShape,
+            color = Color.Transparent
+        ) {
+            Box(
+                modifier = Modifier.size(if (compact) 92.dp else 112.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val base = size.minDimension * 0.31f
+                    drawCircle(accent.copy(alpha = 0.10f), radius = base * 1.72f * pulse, center = center)
+                    drawCircle(accent.copy(alpha = 0.20f), radius = base * 1.40f, center = center, style = Stroke(width = 1.2.dp.toPx()))
+                    drawCircle(accent.copy(alpha = 0.55f), radius = base * 1.12f * pulse, center = center, style = Stroke(width = 1.4.dp.toPx()))
+                    drawCircle(Color(0xFF111E2B), radius = base, center = center)
+                    drawCircle(accent.copy(alpha = 0.82f), radius = base * 0.72f, center = center, style = Stroke(width = 2.dp.toPx()))
+                    drawCircle(accent.copy(alpha = 0.18f), radius = base * 0.48f, center = center)
+                    val bars = 9
+                    for (i in 0 until bars) {
+                        val x = center.x + (i - (bars - 1) / 2f) * 4.2.dp.toPx()
+                        val strength = when (state) {
+                            "LISTENING" -> 0.45f + ((i * 7 % 5) / 5f) * pulse
+                            "SPEAKING" -> 0.3f + ((i * 3 % 7) / 7f) * pulse
+                            "THINKING" -> 0.35f + ((i % 3) * 0.12f)
+                            else -> 0.28f
+                        }
+                        val half = size.minDimension * 0.12f * strength
+                        drawLine(accent, Offset(x, center.y - half), Offset(x, center.y + half), strokeWidth = 1.7.dp.toPx())
+                    }
+                }
+                Text(
+                    when (state) {
+                        "LISTENING" -> "LIVE"
+                        "THINKING" -> "..."
+                        "SPEAKING" -> "VOICE"
+                        else -> "J"
+                    },
+                    color = accent,
+                    fontSize = if (compact) 11.sp else 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp
+                )
+            }
+        }
+        Text(
+            when (state) {
+                "LISTENING" -> "TAP TO END SESSION"
+                "THINKING" -> "UNDERSTANDING"
+                "SPEAKING" -> "JARVIS SPEAKING"
+                else -> if (activeSession) "VOICE SESSION READY" else "TAP TO TALK WITH JARVIS"
+            },
+            color = Muted,
+            fontSize = 8.sp,
+            letterSpacing = 1.3.sp
+        )
+    }
+}
+
