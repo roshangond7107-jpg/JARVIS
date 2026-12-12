@@ -39,7 +39,7 @@ class OfflineAssistantTest {
     fun simpleInterestRejectsOverflowingResults() {
         val result = OfflineAssistant.handle("simple interest 1e308 1e308 1e308")
         org.junit.Assert.assertNotNull(result)
-        org.junit.Assert.assertTrue(result!!.contains("Try: simple interest"))
+        org.junit.Assert.assertTrue(result!!.contains("too large to calculate safely"))
     }
 
     @Test
