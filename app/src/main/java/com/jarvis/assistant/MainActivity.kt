@@ -171,7 +171,7 @@ class MainActivity : ComponentActivity() {
                 },
                 onDeleteNote = { note ->
                     quickNotes.remove(note)
-                    localPrefs.edit().putStringSet("quick_notes_v1", quickNotes.toSet()).apply()
+                    LocalConversationStore.saveQuickNotes(this, quickNotes)
                 },
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
