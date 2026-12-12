@@ -93,7 +93,6 @@ fun JarvisHome(
     onTextChanged: (String) -> Unit,
     onSend: (String) -> Unit,
     onResearchClick: () -> Unit,
-    onOpenNeetCalculator: () -> Unit,
     onMicClick: () -> Unit,
     onSpeakClick: () -> Unit,
     onClearHistory: () -> Unit,
