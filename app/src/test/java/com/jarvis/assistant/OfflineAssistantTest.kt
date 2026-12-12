@@ -21,6 +21,28 @@ class OfflineAssistantTest {
     }
 
     @Test
+    fun averageRejectsInvalidTokensInsteadOfSilentlyIgnoringThem() {
+        val result = OfflineAssistant.handle("average 10 nope 20") ?: ""
+        org.junit.Assert.assertTrue(result.startsWith("Try: average"))
+        assertEquals("Average: 15 (from 2 values)", OfflineAssistant.handle("average 10 20"))
+    }
+
+    @Test
+    fun gcdAndLcmHandleZeroAndRejectLongMinimum() {
+        assertEquals("GCD: 6", OfflineAssistant.handle("gcd -24 18"))
+        assertEquals("LCM: 0", OfflineAssistant.handle("lcm 0 18"))
+        val result = OfflineAssistant.handle("gcd -9223372036854775808 2") ?: ""
+        org.junit.Assert.assertTrue(result.contains("supported signed 64-bit range"))
+    }
+
+    @Test
+    fun simpleInterestRejectsOverflowingResults() {
+        val result = OfflineAssistant.handle("simple interest 1e308 1e308 1e308")
+        org.junit.Assert.assertNotNull(result)
+        org.junit.Assert.assertTrue(result!!.contains("Try: simple interest"))
+    }
+
+    @Test
     fun supportedUnitConversionWorksOffline() {
         assertEquals("5 KM = 3.1069 MI", OfflineAssistant.handle("convert 5 km to miles"))
     }
