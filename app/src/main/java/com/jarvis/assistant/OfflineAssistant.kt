@@ -156,11 +156,12 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
     }
 
     private fun average(raw: String): String {
-        val values = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
-        if (values.size < 2 || values.size > 100 || values.any { !it.isFinite() }) {
+        val tokens = raw.split(Regex("[,\\s|]+")).filter { it.isNotBlank() }
+        val values = tokens.map { it.toDoubleOrNull() }
+        if (values.size < 2 || values.size > 100 || values.any { it == null || !it.isFinite() }) {
             return "Try: average 12 18 24 or average 12, 18, 24"
         }
-        return "Average: ${numberFormat.format(values.average())} (from ${values.size} values)"
+        return "Average: ${numberFormat.format(values.filterNotNull().average())} (from ${values.size} values)"
     }
 
     private fun prime(raw: String): String {
@@ -181,6 +182,7 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
     private fun commonDivisor(raw: String, leastCommon: Boolean): String {
         val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toLongOrNull() }
         if (parts.size != 2) return if (leastCommon) "Try: lcm 12 18" else "Try: gcd 12 18"
+        if (parts.any { it == Long.MIN_VALUE }) return "Use integers within the supported signed 64-bit range, excluding -9,223,372,036,854,775,808."
         var a = kotlin.math.abs(parts[0])
         var b = kotlin.math.abs(parts[1])
         val originalA = a
@@ -219,7 +221,9 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
             return "Try: simple interest 1000 5 2 (principal, annual rate %, years)"
         }
         val interest = parts[0] * parts[1] * parts[2] / 100.0
-        return "Simple interest: ${numberFormat.format(interest)} | Total amount: ${numberFormat.format(parts[0] + interest)}"
+        val total = parts[0] + interest
+        if (!interest.isFinite() || !total.isFinite()) return "That result is too large to calculate safely."
+        return "Simple interest: ${numberFormat.format(interest)} | Total amount: ${numberFormat.format(total)}"
     }
 
     private fun palindrome(raw: String): String {
