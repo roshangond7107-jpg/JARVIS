@@ -103,6 +103,38 @@ object OfflineConversationEngine {
                 reply("I can use the conversation history and notes saved by this app on this device. That is stored information, not human-like memory or learning.",
                     "मैं इस app में device पर saved conversation history और notes इस्तेमाल कर सकता हूँ। यह stored information है, इंसानों जैसी याददाश्त या अपने-आप सीखना नहीं।",
                     "Main app ke saved conversation history aur notes use kar sakta hoon. Ye stored data hai, human-like memory ya self-learning nahi.")
+            q in setOf("what is gravity", "define gravity", "gravity kya hai", "गुरुत्वाकर्षण क्या है", "गुरुत्व क्या है") ->
+                reply("Gravity is the attractive interaction between objects with mass. Near Earth's surface it gives freely falling objects an acceleration of about 9.8 m/s², ignoring air resistance.",
+                    "गुरुत्वाकर्षण द्रव्यमान वाली वस्तुओं के बीच आकर्षण है। पृथ्वी की सतह के पास मुक्त रूप से गिरती वस्तु का त्वरण, वायु प्रतिरोध न मानें तो, लगभग 9.8 m/s² होता है।",
+                    "Gravity mass wali objects ke beech attraction hai. Earth surface ke paas free-fall acceleration approx 9.8 m/s² hota hai, air resistance ignore karke.")
+            q in setOf("what is photosynthesis", "define photosynthesis", "photosynthesis kya hai", "प्रकाश संश्लेषण क्या है") ->
+                reply("Photosynthesis is the process by which green plants, algae and some bacteria use light energy to convert carbon dioxide and water into energy-rich organic compounds; oxygen is released by oxygenic photosynthesis.",
+                    "प्रकाश संश्लेषण वह प्रक्रिया है जिसमें हरे पौधे, शैवाल और कुछ बैक्टीरिया प्रकाश ऊर्जा की मदद से carbon dioxide और पानी से ऊर्जा-समृद्ध कार्बनिक पदार्थ बनाते हैं। Oxygenic photosynthesis में ऑक्सीजन निकलती है।",
+                    "Photosynthesis mein green plants light energy use karke CO₂ aur water se energy-rich organic compounds banate hain; oxygenic process mein oxygen release hoti hai.")
+            q in setOf("what is an atom", "define atom", "atom kya hai", "परमाणु क्या है") ->
+                reply("An atom is the smallest unit of a chemical element that retains that element's chemical identity. It has a nucleus containing protons and usually neutrons, with electrons occupying surrounding orbitals.",
+                    "परमाणु किसी रासायनिक तत्व की सबसे छोटी इकाई है जो उस तत्व की रासायनिक पहचान बनाए रखती है। इसके nucleus में protons और सामान्यतः neutrons होते हैं तथा electrons आसपास के orbitals में पाए जाते हैं।",
+                    "Atom kisi element ki smallest unit hai jo uski chemical identity retain karti hai. Nucleus mein protons aur usually neutrons hote hain; electrons orbitals mein milte hain.")
+            q in setOf("what is a cell", "define cell biology", "cell kya hai", "कोशिका क्या है") ->
+                reply("A cell is the basic structural and functional unit of life. Some organisms consist of one cell, while plants and animals are multicellular.",
+                    "कोशिका जीवन की मूल संरचनात्मक और क्रियात्मक इकाई है। कुछ जीव एक कोशिका के होते हैं, जबकि पौधे और जानवर बहुकोशिकीय होते हैं।",
+                    "Cell life ki basic structural aur functional unit hai. Kuch organisms unicellular hote hain aur plants/animals multicellular.")
+            q in setOf("what is dna", "define dna", "dna kya hai", "डीएनए क्या है") ->
+                reply("DNA (deoxyribonucleic acid) is the hereditary material in cellular organisms. Its sequence stores biological information and helps guide development, function and inheritance.",
+                    "DNA यानी deoxyribonucleic acid कोशिकीय जीवों का आनुवंशिक पदार्थ है। इसका sequence जैविक जानकारी रखता है और विकास, कार्य तथा वंशागति को निर्देशित करने में मदद करता है।",
+                    "DNA hereditary material hai. Iska sequence biological information store karta hai aur development, function aur inheritance mein role play karta hai.")
+            q in setOf("what is the solar system", "solar system kya hai", "सौर मंडल क्या है") ->
+                reply("The Solar System consists of the Sun and the objects gravitationally bound to it, including eight planets, their moons, dwarf planets, asteroids and comets.",
+                    "सौर मंडल में सूर्य और उससे गुरुत्वाकर्षण द्वारा बंधी वस्तुएँ शामिल हैं—आठ ग्रह, उनके चंद्रमा, बौने ग्रह, क्षुद्रग्रह और धूमकेतु।",
+                    "Solar System mein Sun aur usse gravitationally bound objects hote hain—8 planets, moons, dwarf planets, asteroids aur comets.")
+            q in setOf("what is the speed of light", "speed of light", "प्रकाश की गति कितनी है") ->
+                reply("The speed of light in vacuum is exactly 299,792,458 metres per second (about 3.00 × 10⁸ m/s). Light travels more slowly through material media.",
+                    "निर्वात में प्रकाश की गति ठीक 299,792,458 मीटर प्रति सेकंड (लगभग 3.00 × 10⁸ m/s) है। पदार्थों में प्रकाश की गति कम हो जाती है।",
+                    "Vacuum mein light ki speed exactly 299,792,458 m/s hai (approx 3 × 10⁸ m/s); materials mein speed kam hoti hai.")
+            q in setOf("what is water made of", "chemical formula of water", "water formula", "पानी का सूत्र क्या है") ->
+                reply("A water molecule contains two hydrogen atoms covalently bonded to one oxygen atom. Its chemical formula is H₂O.",
+                    "पानी के एक molecule में दो hydrogen atoms एक oxygen atom से covalent bond द्वारा जुड़े होते हैं। इसका रासायनिक सूत्र H₂O है।",
+                    "Water molecule mein 2 hydrogen atoms aur 1 oxygen atom covalent bond se jude hote hain. Formula H₂O hai.")
             q in setOf("explain simply", "explain in simple words", "make it simple", "आसान भाषा में समझाओ", "सरल भाषा में समझाओ") ->
                 reply("Sure. Tell me the topic or paste the passage, and I'll use the simplest explanation available from my offline knowledge.",
                     "ज़रूर। Topic बताइए या passage भेजिए; मैं उपलब्ध offline knowledge से आसान भाषा में समझाऊँगा।",
