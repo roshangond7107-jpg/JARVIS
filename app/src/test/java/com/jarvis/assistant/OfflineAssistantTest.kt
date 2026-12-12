@@ -43,6 +43,15 @@ class OfflineAssistantTest {
     }
 
     @Test
+    fun compoundInterestAndPercentageChangeWorkOffline() {
+        assertEquals("Compound interest: 102.5 | Total amount: 1,102.5", OfflineAssistant.handle("compound interest 1000 5 2"))
+        assertEquals("Percentage change: 25% increase", OfflineAssistant.handle("change percent 80 100"))
+        assertEquals("Percentage change: 25% decrease", OfflineAssistant.handle("change percent 100 75"))
+        val invalid = OfflineAssistant.handle("change percent 0 100") ?: ""
+        org.junit.Assert.assertTrue(invalid.startsWith("Try: change percent"))
+    }
+
+    @Test
     fun supportedUnitConversionWorksOffline() {
         assertEquals("5 KM = 3.1069 MI", OfflineAssistant.handle("convert 5 km to miles"))
         assertEquals("250 CM = 2.5 M", OfflineAssistant.handle("convert 250 cm to m"))
