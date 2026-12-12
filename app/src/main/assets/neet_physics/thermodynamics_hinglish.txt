@@ -1,0 +1,48 @@
+CLASS 11 PHYSICS | THERMODYNAMICS | HINGLISH EXPLANATION
+Source alignment: user-uploaded NCERT Chapter 11. This is a concept-by-concept explanation companion to the English notes, not a claim that every printed sentence, example, diagram and exercise in the PDF has been transcribed.
+
+1. THERMODYNAMICS KYA PADHTA HAI?
+Thermodynamics heat, temperature aur heat se doosri energy forms mein conversion ko study karta hai. Isme hum har molecule ka individual motion track nahi karte. Hum poore system ko measurable quantities—pressure (P), volume (V), temperature (T), internal energy (U), entropy—se describe karte hain. Agar ye macroscopic quantities time ke saath change nahi kar rahi, system equilibrium mein hai.
+
+2. THERMAL EQUILIBRIUM AUR ZEROTH LAW
+Do systems thermal equilibrium mein tab hote hain jab unke beech net heat transfer na ho, agar unhe heat-conducting (diathermic) wall se contact karaya jaye. Adiabatic wall heat transfer rok deti hai.
+Zeroth law: agar A, C ke saath thermal equilibrium mein hai aur B bhi C ke saath thermal equilibrium mein hai, to A aur B bhi ek-doosre ke saath thermal equilibrium mein honge. Isi principle se thermometer temperature compare kar pata hai.
+
+3. HEAT, WORK, INTERNAL ENERGY
+Heat koi liquid/substance nahi jo body ke andar store ho; heat energy transfer ka naam hai jo temperature difference ki wajah se hota hai. Work bhi energy transfer hai, jo macroscopic force-displacement process se hota hai. Internal energy U system ke microscopic constituents ki energy hai.
+Heat aur work path-dependent hain—process kaise hua us par depend karte hain. Internal energy state function hai—sirf initial/final state par depend karti hai.
+Gas external pressure ke against expand kare: W = ∫P_external dV. Constant external pressure par W = P_external(V2−V1).
+
+4. FIRST LAW OF THERMODYNAMICS
+Is note mein NCERT sign convention use hai: W = work done BY system. Isliye Q = ΔU + W, ya ΔU = Q−W.
+System ko heat di: Q positive. System ne surroundings par work kiya: W positive. Formula lagane se pehle sign convention likho; kuch books work done ON system ko positive leti hain. First law energy conservation hai.
+
+5. FOUR IMPORTANT PROCESSES
+Isothermal: temperature constant. Ideal gas ke liye ΔU=0, isliye Q=W. Reversible ideal-gas expansion mein W=nRT ln(V2/V1).
+Adiabatic: heat exchange zero, Q=0. Isliye ΔU=−W. Reversible ideal gas ke liye PV^γ constant aur TV^(γ−1) constant. Dhyan: adiabatic ka matlab temperature constant nahi.
+Isochoric: volume fixed, ΔV=0, boundary work W=0. Isliye Q=ΔU.
+Isobaric: pressure constant; work W=PΔV.
+Cyclic: system initial state par laut aata hai. Internal energy state function hai, isliye net ΔU=0; net heat supplied = net work done.
+Free expansion: ideal gas vacuum mein expand karti hai. External pressure zero, isliye work zero. Insulated container mein Q=0, to ΔU=0; ideal gas ka temperature change nahi hota. Rapid free expansion ke beech ke states equilibrium states nahi hote.
+
+6. SPECIFIC HEAT / IDEAL GAS
+Ideal gas ke molar heat capacities: Cp−Cv=R. Monatomic gas ke liye Cv=3R/2, Cp=5R/2 aur γ=5/3.
+Ordinary temperature par diatomic gas mein 3 translational + 2 rotational modes active maan sakte hain; vibrational modes mostly inactive: Cv≈5R/2, Cp≈7R/2, γ≈7/5. Temperature badhne par active degrees of freedom badal sakte hain.
+
+7. SECOND LAW AUR HEAT ENGINE
+Second law natural processes ki direction batata hai. Heat apne aap cold body se hot body ki taraf nahi jaati.
+Heat engine hot reservoir se QH leta hai, kuch work W karta hai aur QC cold reservoir ko deta hai. Energy balance W=QH−QC. Efficiency η=W/QH=1−QC/QH; cyclic engine ki efficiency 1 (100%) nahi ho sakti.
+Refrigerator external work use karke heat ko cold region se hot region tak transfer karta hai.
+Reversible process ko reverse karne par system aur surroundings mein net change nahi chhodta. Friction aur finite temperature difference irreversibility create karte hain.
+
+8. CARNOT ENGINE
+Carnot engine ideal reversible engine hai jo TH aur TC reservoirs ke beech kaam karta hai. Maximum efficiency η=1−TC/TH. Dono temperatures Kelvin mein hone chahiye. Efficiency working substance par nahi, sirf reservoir temperatures par depend karti hai. Same reservoirs ke beech koi real engine Carnot se zyada efficient nahi ho sakta.
+
+9. QUICK MEMORY + ERROR CHECK
+• Celsius ko Kelvin mein badlo before temperature ratios.
+• Har question mein pehle likho W = by system ya on system.
+• Isochoric: W=0.
+• Adiabatic: Q=0, zaroori nahi T constant ho.
+• Complete cycle: ΔU=0.
+• Efficiency dimensionless aur 1 se chhoti.
+• Symbols: Q heat transfer, W work, U internal energy, γ=Cp/Cv.
