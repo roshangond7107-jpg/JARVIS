@@ -62,10 +62,23 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF070B12)
-private val Panel = Color(0xFF101925)
-private val Cyan = Color(0xFF63DDF2)
-private val Muted = Color(0xFF8293A8)
+private val Ink = Color(0xFF09080D)
+private val Panel = Color(0xFF151018)
+private val Cyan = Color(0xFFE35B70)
+private val Muted = Color(0xFF91828D)
+private val CrimsonGlow = Color(0xFF8F233D)
+
+@Composable
+private fun QuickLaunchTile(title: String, subtitle: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(16.dp),
+        color = Color(0xCC17121A), border = androidx.compose.foundation.BorderStroke(1.dp, CrimsonGlow.copy(alpha = 0.38f))) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = Color(0xFFF08A9B), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+            Text(subtitle, color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
 
 @Composable
 fun JarvisHome(
@@ -136,21 +149,21 @@ fun JarvisHome(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("J.A.R.V.I.S.", color = Color(0xFFEAF4FA), fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.6.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("NEET LIBRARY", modifier = Modifier.clickable { onNeetKnowledgeClick() }.padding(6.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
-                    Text("NEET CALC", modifier = Modifier.clickable { showNeetCalculator = true }.padding(6.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
-                    Text("NOTES", modifier = Modifier.clickable { showNotes = true }.padding(6.dp), color = Cyan, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.1.sp)
-                    if (messages.isNotEmpty() && !sending) {
-                        Text(
-                            "CLEAR",
-                            modifier = Modifier.clickable { showClearDialog = true }.padding(6.dp),
-                            color = Muted,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.2.sp
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("J.A.R.V.I.S.", color = Color(0xFFF4E9EC), fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                        Text("PERSONAL SYSTEM  /  " + appVersion, color = Muted, fontSize = 8.sp, letterSpacing = 1.4.sp)
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(onClick = { showControls = !showControls }, shape = RoundedCornerShape(50),
+                            color = CrimsonGlow.copy(alpha = 0.22f)) {
+                            Text(if (showControls) "CONTROL  −" else "CONTROL  +", modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                color = Color(0xFFF08A9B), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                        }
+                        if (messages.isNotEmpty() && !sending) {
+                            Surface(onClick = { showClearDialog = true }, shape = CircleShape, color = Panel) {
+                                Text("×", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = Muted, fontSize = 17.sp)
+                            }
+                        }
                     }
                 }
 
@@ -160,12 +173,18 @@ fun JarvisHome(
                     listening || backgroundListening -> "LISTENING"
                     else -> "STANDBY"
                 }
-                Text(when (voiceState) {
-                    "SPEAKING" -> "JARVIS IS RESPONDING"
-                    "THINKING" -> "PROCESSING YOUR MESSAGE"
-                    "LISTENING" -> "JARVIS IS LISTENING"
-                    else -> "AT YOUR SERVICE"
-                }, color = Cyan, fontSize = 10.sp, letterSpacing = 2.1.sp)
+                Surface(shape = RoundedCornerShape(50), color = CrimsonGlow.copy(alpha = 0.20f)) {
+                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(6.dp).background(if (voiceState == "STANDBY") Color(0xFF8A8A98) else Cyan, CircleShape))
+                        Text(when (voiceState) {
+                            "SPEAKING" -> "VOICE OUTPUT ACTIVE"
+                            "THINKING" -> "PROCESSING REQUEST"
+                            "LISTENING" -> "LISTENING FOR INPUT"
+                            else -> "SYSTEM STANDBY"
+                        }, color = Color(0xFFF08A9B), fontSize = 9.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 Spacer(Modifier.height(5.dp))
                 Text(
                     brainStatus,
@@ -178,7 +197,7 @@ fun JarvisHome(
                 VoiceReactor(
                     state = voiceState,
                     activeSession = voiceConversationActive,
-                    compact = compactLayout,
+                    compact = compactLayout || messages.isNotEmpty(),
                     onClick = onToggleVoiceConversation
                 )
                 Spacer(Modifier.height(5.dp))
@@ -255,10 +274,21 @@ fun JarvisHome(
                     Spacer(Modifier.height(if (compactLayout) 8.dp else 14.dp))
                     Text("PERSONAL INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.5.sp)
                     Spacer(Modifier.height(8.dp))
-                    Text(if (sending) "Processing." else "At your service.", color = Color(0xFFEAF4FA), fontSize = if (compactLayout) 20.sp else 23.sp, fontWeight = FontWeight.Light)
+                    Text(if (sending) "Processing." else "Ready when you are.", color = Color(0xFFF4E9EC), fontSize = if (compactLayout) 22.sp else 25.sp, fontWeight = FontWeight.Light, letterSpacing = 0.2.sp)
                     Spacer(Modifier.height(7.dp))
-                    Text(reply, color = Color(0xFF8293A8), fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(if (compactLayout) 9.dp else 14.dp))
+                    Text(reply, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+                    Spacer(Modifier.height(18.dp))
+                    Text("QUICK LAUNCH", modifier = Modifier.align(Alignment.Start), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Spacer(Modifier.height(9.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuickLaunchTile("NEET LIBRARY", "Study & revise", Modifier.weight(1f)) { onNeetKnowledgeClick() }
+                        QuickLaunchTile("SCIENTIFIC CALC", "Solve instantly", Modifier.weight(1f)) { showNeetCalculator = true }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuickLaunchTile("QUICK NOTES", "Your saved ideas", Modifier.weight(1f)) { showNotes = true }
+                        QuickLaunchTile("RESEARCH", "Explore a topic", Modifier.weight(1f)) { onResearchClick() }
+                    }
                     Spacer(Modifier.weight(1f))
                 } else {
                     val chatListState = rememberLazyListState()
