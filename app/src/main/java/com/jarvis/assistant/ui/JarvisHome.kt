@@ -372,7 +372,8 @@ fun JarvisHome(
                 }
                 }
             }
-            if (showNeetCalculator) NeetScientificCalculatorDialog(onDismiss = { showNeetCalculator = false })\n            if (showNotes) {
+            if (showNeetCalculator) NeetScientificCalculatorDialog(onDismiss = { showNeetCalculator = false })
+            if (showNotes) {
                 AlertDialog(
                     onDismissRequest = { showNotes = false; noteDraft = "" },
                     title = { Text("Quick notes") },
