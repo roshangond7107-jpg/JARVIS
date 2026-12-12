@@ -106,7 +106,7 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
 
     private fun convert(raw: String): String {
         val match = Regex(
-            """^(-?\\d+(?:\\.\\d+)?)\\s*(km|kilometers?|mi|miles?|m|meters?|cm|centimeters?|mm|millimeters?|kg|kilograms?|g|grams?|mg|milligrams?|lb|lbs|l|liters?|ml|milliliters?|s|sec|seconds?|min|minutes?|h|hr|hours?)\\s+to\\s+(km|kilometers?|mi|miles?|m|meters?|cm|centimeters?|mm|millimeters?|kg|kilograms?|g|grams?|mg|milligrams?|lb|lbs|l|liters?|ml|milliliters?|s|sec|seconds?|min|minutes?|h|hr|hours?)$""",
+            """^(-?\\d+(?:\\.\\d+)?)\\s*(km|kilometers?|mi|miles?|m|meters?|cm|centimeters?|mm|millimeters?|kg|kilograms?|g|grams?|mg|milligrams?|lb|lbs|l|liters?|ml|milliliters?|s|sec|seconds?|min|minutes?|h|hr|hours?|c|°c|f|°f)\\s+to\\s+(km|kilometers?|mi|miles?|m|meters?|cm|centimeters?|mm|millimeters?|kg|kilograms?|g|grams?|mg|milligrams?|lb|lbs|l|liters?|ml|milliliters?|s|sec|seconds?|min|minutes?|h|hr|hours?|c|°c|f|°f)$""",
             RegexOption.IGNORE_CASE
         ).find(raw) ?: return "Try: convert 5 km to miles, 250 cm to m, 750 ml to l, or 2 hours to minutes."
         val amount = match.groupValues[1].toDoubleOrNull()
