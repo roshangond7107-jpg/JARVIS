@@ -110,7 +110,7 @@ class OfflineKnowledgeStore(context: Context) :
             .filter { it.length > 2 }.distinct().toList()
         if (words.isEmpty()) return emptyList()
         val where = words.joinToString(" OR ") { "LOWER(terms) LIKE ?" }
-        val args = words.map { "%\\"$it\\"%" }.toTypedArray()
+        val args = words.map { "%$it%" }.toTypedArray()
         val found = mutableListOf<Pair<StoredChunk, Int>>()
         readableDatabase.query(
             "chunks", arrayOf("source_id", "subject", "class_level", "chapter", "content", "terms"),
