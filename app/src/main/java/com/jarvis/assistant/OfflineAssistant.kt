@@ -234,33 +234,39 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
     }
 
     private fun simpleInterest(raw: String): String {
-        val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
-        if (parts.size != 3 || parts.any { !it.isFinite() } || parts.any { it < 0.0 }) {
+        val tokens = raw.split(Regex("[,\\s|]+")).filter { it.isNotBlank() }
+        val parts = tokens.map { it.toDoubleOrNull() }
+        if (parts.size != 3 || parts.any { it == null || !it.isFinite() || it < 0.0 }) {
             return "Try: simple interest 1000 5 2 (principal, annual rate %, years)"
         }
-        val interest = parts[0] * parts[1] * parts[2] / 100.0
-        val total = parts[0] + interest
+        val values = parts.filterNotNull()
+        val interest = values[0] * values[1] * values[2] / 100.0
+        val total = values[0] + interest
         if (!interest.isFinite() || !total.isFinite()) return "That result is too large to calculate safely."
         return "Simple interest: ${numberFormat.format(interest)} | Total amount: ${numberFormat.format(total)}"
     }
 
     private fun compoundInterest(raw: String): String {
-        val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
-        if (parts.size != 3 || parts.any { !it.isFinite() } || parts.any { it < 0.0 }) {
+        val tokens = raw.split(Regex("[,\\s|]+")).filter { it.isNotBlank() }
+        val parts = tokens.map { it.toDoubleOrNull() }
+        if (parts.size != 3 || parts.any { it == null || !it.isFinite() || it < 0.0 }) {
             return "Try: compound interest 1000 5 2 (principal, annual rate %, years)"
         }
-        val amount = parts[0] * (1.0 + parts[1] / 100.0).pow(parts[2])
-        val interest = amount - parts[0]
+        val values = parts.filterNotNull()
+        val amount = values[0] * (1.0 + values[1] / 100.0).pow(values[2])
+        val interest = amount - values[0]
         if (!amount.isFinite() || !interest.isFinite()) return "That result is too large to calculate safely."
         return "Compound interest: ${numberFormat.format(interest)} | Total amount: ${numberFormat.format(amount)}"
     }
 
     private fun percentageChange(raw: String): String {
-        val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
-        if (parts.size != 2 || parts.any { !it.isFinite() } || parts[0] == 0.0) {
+        val tokens = raw.split(Regex("[,\\s|]+")).filter { it.isNotBlank() }
+        val parts = tokens.map { it.toDoubleOrNull() }
+        if (parts.size != 2 || parts.any { it == null || !it.isFinite() } || parts.firstOrNull() == 0.0) {
             return "Try: change percent 80 100 (old value, new value; old value cannot be zero)"
         }
-        val change = (parts[1] - parts[0]) / kotlin.math.abs(parts[0]) * 100.0
+        val values = parts.filterNotNull()
+        val change = (values[1] - values[0]) / kotlin.math.abs(values[0]) * 100.0
         if (!change.isFinite()) return "That result is too large to calculate safely."
         val direction = when {
             change > 0.0 -> "increase"
