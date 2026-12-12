@@ -43,7 +43,7 @@ jobs:
           path: ~/.android/debug.keystore
           key: jarvis-debug-keystore-v1
       - name: Assemble debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon testDebugUnitTest :app:assembleDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
