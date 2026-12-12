@@ -88,7 +88,7 @@ object OfflineAssistant {
 • date / “आज की तारीख क्या है” — today's date
 • calc 125 * (4 + 2) / “calculate 450 divided by 9” — calculator\n• Scientific calc: calc sqrt(81), calc sin(pi / 2), calc log(100), calc 2^8 (trig uses radians)
 • help / “what can you do” — show offline commands
-• convert 5 km to miles — unit conversion
+• convert 250 cm to m / 750 ml to l / 2 hours to minutes — unit conversion
 
 • flip coin / roll dice / roll 20 — random tools
 • random 10 50 — random number in a range
