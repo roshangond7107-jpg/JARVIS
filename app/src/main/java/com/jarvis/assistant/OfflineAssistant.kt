@@ -29,7 +29,10 @@ object OfflineAssistant {
                 "Today: " + LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM uuuu", Locale.ENGLISH))
             }
             lower.startsWith("calc ") || lower.startsWith("calculate ") || lower.startsWith("गणना ") || lower.startsWith("what is ") -> {
-                val expression = command.substringAfter(' ').trim()
+                val expression = when {
+                    lower.startsWith("what is ") -> command.substringAfter("what is ", "").trim()
+                    else -> command.substringAfter(' ').trim()
+                }
                     .replace(Regex("(?i)\\b(plus|add)\\b"), "+")
                     .replace(Regex("(?i)\\b(minus|subtract)\\b"), "-")
                     .replace(Regex("(?i)\\b(times|multiplied by|multiply)\\b"), "*")
@@ -49,7 +52,7 @@ object OfflineAssistant {
             lower.startsWith("random ") -> randomNumber(command.substringAfter(' ').trim())
             lower.startsWith("choose ") -> choose(command.substringAfter(' ').trim())
             lower.startsWith("words ") -> "Words: ${command.substringAfter(' ').trim().split(Regex("\\s+")).count { it.isNotBlank() }}"
-            lower.startsWith("chars ") -> "Characters: ${command.substringAfter(' ').length - 6}"
+            lower.startsWith("chars ") -> "Characters: ${command.substringAfter(' ').length}"
             lower.startsWith("reverse ") -> command.substringAfter(' ').reversed()
             lower.startsWith("uppercase ") -> command.substringAfter(' ').uppercase(Locale.ROOT)
             lower.startsWith("lowercase ") -> command.substringAfter(' ').lowercase(Locale.ROOT)
