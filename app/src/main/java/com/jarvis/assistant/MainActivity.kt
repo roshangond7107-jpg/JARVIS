@@ -437,7 +437,6 @@ class MainActivity : ComponentActivity() {
         pendingSpeech = null
         textToSpeech?.stop()
         speaking.value = false
-        if (::offlineLearningCoordinator.isInitialized) offlineLearningCoordinator.close()
     }
 
     private fun startResearch() {
@@ -553,6 +552,7 @@ class MainActivity : ComponentActivity() {
         if (voiceReceiverRegistered) { runCatching { unregisterReceiver(voiceReceiver) }; voiceReceiverRegistered = false }
         textToSpeech?.shutdown()
         textToSpeech = null
+        if (::offlineLearningCoordinator.isInitialized) offlineLearningCoordinator.close()
         super.onDestroy()
     }
 }
