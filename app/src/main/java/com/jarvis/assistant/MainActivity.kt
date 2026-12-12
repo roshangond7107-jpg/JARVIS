@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
                 BackgroundVoiceService.ACTION_STATE -> {
                     val active = intent.getBooleanExtra(BackgroundVoiceService.EXTRA_ACTIVE, false)
                     backgroundListening.value = active; listening.value = active
+                    if (!active) voiceConversationActive.value = false
                 }
             }
         }
@@ -194,7 +195,6 @@ class MainActivity : ComponentActivity() {
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
                 onResearchClick = ::startResearch,
-                onMicClick = ::requestVoiceInput,
                 onToggleVoiceConversation = ::toggleBackgroundListening,
                 onSpeakClick = { if (speaking.value) stopSpeaking() else speakReply() },
                 onClearHistory = ::clearConversation,
