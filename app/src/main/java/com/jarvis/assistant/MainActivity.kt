@@ -97,7 +97,9 @@ class MainActivity : ComponentActivity() {
         }
         ContextCompat.registerReceiver(this, voiceReceiver, voiceFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         voiceReceiverRegistered = true
-        quickNotes.addAll(getSharedPreferences("jarvis_local", MODE_PRIVATE).getStringSet("quick_notes_v1", emptySet()).orEmpty().sorted())
+        runCatching { LocalConversationStore.loadQuickNotes(this) }
+            .onSuccess { quickNotes.addAll(it) }
+            .onFailure { assistantReply.value = "Quick Notes couldn't be opened securely. Stored data has been preserved." }
         val localPrefs = getSharedPreferences("jarvis_local", MODE_PRIVATE)
         backendUrl.value = localPrefs.getString("backend_url_v1", BuildConfig.JARVIS_API_BASE_URL).orEmpty()
         runCatching { LocalConversationStore.loadClientToken(this) }
@@ -164,7 +166,7 @@ class MainActivity : ComponentActivity() {
                     val clean = note.trim()
                     if (clean.isNotEmpty() && clean.length <= 500 && quickNotes.size < 50) {
                         quickNotes.add(0, clean)
-                        localPrefs.edit().putStringSet("quick_notes_v1", quickNotes.toSet()).apply()
+                        LocalConversationStore.saveQuickNotes(this, quickNotes)
                     }
                 },
                 onDeleteNote = { note ->
@@ -174,7 +176,6 @@ class MainActivity : ComponentActivity() {
                 onTextChanged = { transcript.value = it },
                 onSend = ::sendMessage,
                 onResearchClick = ::startResearch,
-                onOpenNeetCalculator = {},
                 onMicClick = ::requestVoiceInput,
                 onSpeakClick = { if (speaking.value) stopSpeaking() else speakReply() },
                 onClearHistory = ::clearConversation,
@@ -264,7 +265,7 @@ class MainActivity : ComponentActivity() {
                 }.trim()
                 if (note.isNotBlank() && note.length <= 500 && quickNotes.size < 50) {
                     quickNotes.add(0, note)
-                    getSharedPreferences("jarvis_local", MODE_PRIVATE).edit().putStringSet("quick_notes_v1", quickNotes.toSet()).apply()
+                    LocalConversationStore.saveQuickNotes(this, quickNotes)
                     finishLocalCommand("Saved locally in Quick Notes.")
                 } else finishLocalCommand("Could not save note. Keep it under 500 characters and make room in Quick Notes.")
                 return
