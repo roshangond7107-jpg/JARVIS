@@ -69,6 +69,18 @@ object OfflineAssistant {
 • calc 125 * (4 + 2) — calculator
 • convert 5 km to miles — unit conversion
 
+• flip coin / roll dice / roll 20 — random tools
+• random 10 50 — random number in a range
+• choose tea | coffee | water — random choice
+• words hello world / chars hello / reverse hello — text tools
+• uppercase hello / lowercase HELLO / titlecase hello world
+• clean text   remove   extra   spaces
+• vowels education / palindrome level — text checks
+• binary 42 / hex 42 / decimal 101010 — number bases
+• uuid — generate a unique ID
+• weekday 2026-12-25 / days until 2026-12-25 / leap year 2028
+• percent 15 of 240 — percentage calculator
+
 These tools run on this phone. For open-ended questions, connect an AI backend."""
 
     private fun convert(raw: String): String {
@@ -113,7 +125,7 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
         val parts = raw.split(Regex("\\s+")).mapNotNull { it.toIntOrNull() }
         if (parts.size != 2 || parts[0] > parts[1]) return "Try: random 10 50"
         if (parts[1].toLong() - parts[0].toLong() > 2_000_000_000L) return "Range is too large."
-        return "Random number: ${Random.nextInt(parts[0], parts[1] + 1)}"
+        return "Random number: ${Random.nextLong(parts[0].toLong(), parts[1].toLong() + 1L)}"
     }
 
     private fun choose(raw: String): String {
