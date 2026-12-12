@@ -1,0 +1,44 @@
+CLASS 11 PHYSICS | OSCILLATIONS | HINGLISH EXPLANATION
+Source alignment: user-uploaded NCERT Chapter 13. Concept companion to the English notes; not a verbatim line-by-line textbook reproduction.
+
+1. PERIODIC AUR OSCILLATORY MOTION
+Periodic motion woh hai jo equal time interval ke baad repeat ho. Sabse chhota repeat time period T hai. Frequency f=1/T; angular frequency ω=2πf=2π/T. T seconds, f hertz, ω rad/s mein.
+Oscillatory motion mean/equilibrium position ke around to-and-fro motion hai. Har oscillatory motion periodic hota hai, par har periodic motion oscillatory nahi. Example: uniform circular motion periodic hai, lekin mean position ke around to-and-fro nahi.
+
+2. SIMPLE HARMONIC MOTION (SHM)
+SHM mein restoring force displacement ke directly proportional hota hai aur direction displacement ke opposite hoti hai: F=−kx. Acceleration a=−ω²x. Minus sign batata hai ki force/acceleration equilibrium ki taraf hai.
+Mass-spring: ω=√(k/m), T=2π√(m/k), f=(1/2π)√(k/m). Ideal spring oscillator ka period amplitude par depend nahi karta.
+
+3. DISPLACEMENT, VELOCITY, ACCELERATION
+Displacement: x(t)=A cos(ωt+φ) ya A sin(ωt+φ), initial condition ke hisaab se. A amplitude (maximum displacement), φ phase constant.
+Agar x=A cos(ωt+φ), to v=dx/dt=−Aω sin(ωt+φ). Acceleration a=−ω²x.
+Mean position x=0 par speed maximum vmax=Aω aur acceleration zero.
+Extreme positions x=±A par speed zero aur acceleration magnitude maximum amax=Aω².
+Phase φ batata hai ki kisi time par oscillator apne cycle ke kis stage par hai.
+
+4. ENERGY IN SHM
+Ideal spring system ki total mechanical energy E=(1/2)kA²=(1/2)mω²A²; constant rehti hai.
+Potential energy U=(1/2)kx².
+Kinetic energy K=(1/2)k(A²−x²).
+Mean position par K maximum, U minimum. Extreme par K=0, U maximum. x=±A/√2 par K=U. Energy KE aur PE ke beech exchange hoti rehti hai.
+
+5. UNIFORM CIRCULAR MOTION CONNECTION
+Uniform circular motion karte particle ka kisi diameter par projection SHM karta hai. Circle ka radius amplitude ke equal aur circular angular speed SHM ke ω ke equal hota hai. Isse sine/cosine displacement aur phase ko geometrically samajh sakte hain.
+
+6. SIMPLE PENDULUM
+Simple pendulum: point-mass bob, light inextensible string length L. Chhote angular displacement par restoring torque approx SHM deta hai.
+T=2π√(L/g). Period bob ke mass par depend nahi karta. Small oscillations ke liye amplitude dependence negligible hoti hai. L badhe to T badhta; g badhe to T ghatta. Large angle par small-angle approximation accurate nahi.
+
+7. DAMPED, FORCED, RESONANCE
+Real oscillator friction/resistance ki wajah se energy lose karta hai aur amplitude dheere-dheere kam hota hai: damped oscillation.
+External periodic force se motion maintain ho: forced oscillation.
+Driving frequency natural frequency ke near ho to response large ho sakta hai: resonance. Damping amplitude ko limit karti hai; real system mein infinite amplitude nahi hota.
+
+8. QUICK RECALL
+• Period T = one complete cycle ka time.
+• Frequency f = cycles per second.
+• ω=2πf.
+• SHM restoring acceleration: a=−ω²x.
+• Mean: v max, a zero.
+• Extreme: v zero, |a| max.
+• Pendulum formula small-angle assumption par based hai.
