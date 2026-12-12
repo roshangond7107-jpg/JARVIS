@@ -186,6 +186,19 @@ class MainActivity : ComponentActivity() {
         transcript.value = ""
         persistConversation()
         val recentContext = conversation.dropLast(1).takeLast(20)
+
+        // Explicit utility commands are handled locally before any backend check or network call.
+        val offlineResult = OfflineAssistant.handle(cleanMessage)
+        if (offlineResult != null) {
+            assistantReply.value = offlineResult
+            brainStatus.value = "OFFLINE TOOLS"
+            conversation.add(ChatMessage(fromUser = false, text = offlineResult))
+            if (conversation.size > 100) conversation.removeAt(0)
+            persistConversation()
+            if (autoSpeakEnabled.value) speakText(offlineResult)
+            return
+        }
+
         if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
             val message = "Connect a trusted HTTPS server and access token using BACKEND settings before starting an AI conversation."
             assistantReply.value = message
