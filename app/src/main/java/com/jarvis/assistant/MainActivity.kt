@@ -2,8 +2,12 @@ package com.jarvis.assistant
 
 import android.Manifest
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Build
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
@@ -25,6 +29,23 @@ class MainActivity : ComponentActivity() {
     private val assistantReply = mutableStateOf("Ready when you are.")
     private val brainStatus = mutableStateOf("NOT CONNECTED")
     private val listening = mutableStateOf(false)
+    private val backgroundListening = mutableStateOf(false)
+    private var pendingBackgroundStart = false
+    private var voiceReceiverRegistered = false
+    private val voiceReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                BackgroundVoiceService.ACTION_PHRASE -> {
+                    val phrase = intent.getStringExtra(BackgroundVoiceService.EXTRA_PHRASE).orEmpty()
+                    if (phrase.isNotBlank() && !sending.value) { transcript.value = phrase; sendMessage(phrase) }
+                }
+                BackgroundVoiceService.ACTION_STATE -> {
+                    val active = intent.getBooleanExtra(BackgroundVoiceService.EXTRA_ACTIVE, false)
+                    backgroundListening.value = active; listening.value = active
+                }
+            }
+        }
+    }
     private val sending = mutableStateOf(false)
     private val speaking = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
@@ -41,9 +62,16 @@ class MainActivity : ComponentActivity() {
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) launchSpeechRecognition()
-            else assistantReply.value = "Microphone permission is needed for voice input."
+            if (granted) {
+                if (pendingBackgroundStart) { pendingBackgroundStart = false; requestBackgroundNotificationPermission() }
+                else launchSpeechRecognition()
+            } else {
+                pendingBackgroundStart = false; assistantReply.value = "Microphone permission is needed for voice input."
+            }
         }
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { startBackgroundVoiceService() }
 
     private val speechLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -63,6 +91,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         loadConversation()
+        val voiceFilter = IntentFilter().apply {
+            addAction(BackgroundVoiceService.ACTION_PHRASE)
+            addAction(BackgroundVoiceService.ACTION_STATE)
+        }
+        ContextCompat.registerReceiver(this, voiceReceiver, voiceFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        voiceReceiverRegistered = true
         quickNotes.addAll(getSharedPreferences("jarvis_local", MODE_PRIVATE).getStringSet("quick_notes_v1", emptySet()).orEmpty().sorted())
         val localPrefs = getSharedPreferences("jarvis_local", MODE_PRIVATE)
         backendUrl.value = localPrefs.getString("backend_url_v1", BuildConfig.JARVIS_API_BASE_URL).orEmpty()
@@ -97,6 +131,8 @@ class MainActivity : ComponentActivity() {
                 reply = assistantReply.value,
                 brainStatus = brainStatus.value,
                 listening = listening.value,
+                backgroundListening = backgroundListening.value,
+                onToggleBackgroundListening = ::toggleBackgroundListening,
                 sending = sending.value,
                 speaking = speaking.value,
                 webSearchEnabled = webSearchEnabled.value,
@@ -339,6 +375,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun toggleBackgroundListening() {
+        if (backgroundListening.value) {
+            startService(Intent(this, BackgroundVoiceService::class.java).setAction(BackgroundVoiceService.ACTION_STOP))
+            backgroundListening.value = false; listening.value = false
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingBackgroundStart = true; permissionLauncher.launch(Manifest.permission.RECORD_AUDIO); return
+        }
+        requestBackgroundNotificationPermission()
+    }
+
+    private fun requestBackgroundNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else startBackgroundVoiceService()
+    }
+
+    private fun startBackgroundVoiceService() {
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            assistantReply.value = "No Android speech recognition service is available on this device."; return
+        }
+        val serviceIntent = Intent(this, BackgroundVoiceService::class.java)
+            .setAction(BackgroundVoiceService.ACTION_START)
+            .putExtra(BackgroundVoiceService.EXTRA_LANGUAGE, languageMode.value)
+        try {
+            ContextCompat.startForegroundService(this, serviceIntent)
+            backgroundListening.value = true; listening.value = true
+            assistantReply.value = "Background listening is on. Use the persistent notification or Controls to stop it."
+        } catch (error: Exception) {
+            backgroundListening.value = false; listening.value = false
+            assistantReply.value = "Could not start background listening: " + (error.message ?: "Android blocked the microphone service.")
+        }
+    }
+
     private fun requestVoiceInput() {
         val permission = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
         if (permission == PackageManager.PERMISSION_GRANTED) launchSpeechRecognition()
@@ -374,6 +445,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         textToSpeech?.stop()
         speaking.value = false
+        if (voiceReceiverRegistered) { runCatching { unregisterReceiver(voiceReceiver) }; voiceReceiverRegistered = false }
         textToSpeech?.shutdown()
         textToSpeech = null
         super.onDestroy()
