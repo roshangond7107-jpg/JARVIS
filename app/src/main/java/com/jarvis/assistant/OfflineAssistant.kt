@@ -9,6 +9,7 @@ import kotlin.random.Random
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToLong
+import kotlin.math.pow
 
 /**
  * Small, deterministic tools that run entirely on the phone.
@@ -76,7 +77,7 @@ object OfflineAssistant {
 
 • time / “what time is it” — current device time
 • date / “आज की तारीख क्या है” — today's date
-• calc 125 * (4 + 2) / “calculate 450 divided by 9” — calculator
+• calc 125 * (4 + 2) / “calculate 450 divided by 9” — calculator\n• Scientific calc: calc sqrt(81), calc sin(pi / 2), calc log(100), calc 2^8 (trig uses radians)
 • help / “what can you do” — show offline commands
 • convert 5 km to miles — unit conversion
 
@@ -188,12 +189,12 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
         return "Result: ${numberFormat.format(total * rate / 100.0)}"
     }
 
-    /** Recursive-descent parser; no eval, scripting engine, or network access. */
+    /** Safe recursive-descent scientific expression parser; never evaluates arbitrary code. */
     private class ExpressionParser(private val source: String) {
         private var index = 0
 
         fun parse(): Double {
-            require(source.isNotBlank() && source.length <= 120) { "Invalid expression" }
+            require(source.isNotBlank() && source.length <= 160) { "Invalid expression" }
             val value = expression()
             whitespace()
             require(index == source.length && value.isFinite()) { "Invalid expression" }
@@ -213,14 +214,14 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
         }
 
         private fun term(): Double {
-            var value = factor()
+            var value = unary()
             while (true) {
                 whitespace()
                 value = when (peek()) {
-                    '*' -> { index++; value * factor() }
+                    '*' -> { index++; value * unary() }
                     '/' -> {
                         index++
-                        val divisor = factor()
+                        val divisor = unary()
                         require(divisor != 0.0) { "Division by zero" }
                         value / divisor
                     }
@@ -229,10 +230,25 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
             }
         }
 
-        private fun factor(): Double {
+        private fun unary(): Double {
             whitespace()
-            if (peek() == '+') { index++; return factor() }
-            if (peek() == '-') { index++; return -factor() }
+            if (peek() == '+') { index++; return unary() }
+            if (peek() == '-') { index++; return -unary() }
+            return power()
+        }
+
+        private fun power(): Double {
+            val base = primary()
+            whitespace()
+            if (peek() == '^') {
+                index++
+                return base.pow(unary())
+            }
+            return base
+        }
+
+        private fun primary(): Double {
+            whitespace()
             if (peek() == '(') {
                 index++
                 val value = expression()
@@ -241,9 +257,37 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
                 index++
                 return value
             }
+            if (peek()?.isLetter() == true) {
+                val start = index
+                while (peek()?.isLetter() == true) index++
+                val name = source.substring(start, index).lowercase(Locale.ROOT)
+                if (name == "pi") return Math.PI
+                if (name == "e") return Math.E
+                whitespace()
+                require(peek() == '(') { "Use $name(value), for example sqrt(81)." }
+                index++
+                val argument = expression()
+                whitespace()
+                require(peek() == ')') { "Missing closing parenthesis after $name" }
+                index++
+                return when (name) {
+                    "sqrt" -> { require(argument >= 0.0); kotlin.math.sqrt(argument) }
+                    "sin" -> kotlin.math.sin(argument)
+                    "cos" -> kotlin.math.cos(argument)
+                    "tan" -> kotlin.math.tan(argument)
+                    "asin" -> kotlin.math.asin(argument)
+                    "acos" -> kotlin.math.acos(argument)
+                    "atan" -> kotlin.math.atan(argument)
+                    "ln" -> { require(argument > 0.0); kotlin.math.ln(argument) }
+                    "log" -> { require(argument > 0.0); kotlin.math.log10(argument) }
+                    "abs" -> kotlin.math.abs(argument)
+                    "exp" -> kotlin.math.exp(argument)
+                    else -> throw IllegalArgumentException("Unknown function: $name")
+                }
+            }
             val start = index
             while (peek()?.let { it.isDigit() || it == '.' } == true) index++
-            require(index > start) { "Expected a number" }
+            require(index > start) { "Expected a number or function" }
             return source.substring(start, index).toDouble()
         }
 
