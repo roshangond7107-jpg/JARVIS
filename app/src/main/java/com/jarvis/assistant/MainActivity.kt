@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
             when (intent?.action) {
                 BackgroundVoiceService.ACTION_PHRASE -> {
                     val phrase = intent.getStringExtra(BackgroundVoiceService.EXTRA_PHRASE).orEmpty()
-                    if (phrase.isNotBlank() && !sending.value) { transcript.value = phrase; sendMessage(phrase) }
+                    if (phrase.isNotBlank() && !sending.value) { voiceConversationActive.value = true; listening.value = false; transcript.value = phrase; sendMessage(phrase) }
                 }
                 BackgroundVoiceService.ACTION_STATE -> {
                     val active = intent.getBooleanExtra(BackgroundVoiceService.EXTRA_ACTIVE, false)
@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
     }
     private val sending = mutableStateOf(false)
     private val speaking = mutableStateOf(false)
+    private val voiceConversationActive = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
     private val autoSpeakEnabled = mutableStateOf(false)
     private val languageMode = mutableStateOf("AUTO")
@@ -129,9 +130,9 @@ class MainActivity : ComponentActivity() {
             if (ttsReady) {
                 textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) { runOnUiThread { speaking.value = true } }
-                    override fun onDone(utteranceId: String?) { runOnUiThread { speaking.value = false } }
+                    override fun onDone(utteranceId: String?) { runOnUiThread { speaking.value = false; resumeVoiceConversationIfActive() } }
                     @Deprecated("Deprecated in Java")
-                    override fun onError(utteranceId: String?) { runOnUiThread { speaking.value = false } }
+                    override fun onError(utteranceId: String?) { runOnUiThread { speaking.value = false; resumeVoiceConversationIfActive() } }
                 })
                 textToSpeech?.language = Locale.getDefault()
                 pendingSpeech?.let { queued ->
@@ -153,6 +154,7 @@ class MainActivity : ComponentActivity() {
                 onToggleBackgroundListening = ::toggleBackgroundListening,
                 sending = sending.value,
                 speaking = speaking.value,
+                voiceConversationActive = voiceConversationActive.value,
                 webSearchEnabled = webSearchEnabled.value,
                 languageMode = languageMode.value,
                 conversationMode = conversationMode.value,
@@ -193,6 +195,7 @@ class MainActivity : ComponentActivity() {
                 onSend = ::sendMessage,
                 onResearchClick = ::startResearch,
                 onMicClick = ::requestVoiceInput,
+                onToggleVoiceConversation = ::toggleBackgroundListening,
                 onSpeakClick = { if (speaking.value) stopSpeaking() else speakReply() },
                 onClearHistory = ::clearConversation,
                 backendUrl = backendUrl.value,
@@ -345,7 +348,7 @@ class MainActivity : ComponentActivity() {
                     brainStatus.value = if (outcome.isSuccess) "OPEN KNOWLEDGE · SAVED OFFLINE" else "OPEN KNOWLEDGE · ERROR"
                     if (replyIndex in conversation.indices) conversation[replyIndex] = ChatMessage(fromUser = false, text = reply)
                     persistConversation()
-                    if (autoSpeakEnabled.value) speakText(reply)
+                    if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(reply)
                 }
             }.start()
             return
@@ -372,7 +375,7 @@ class MainActivity : ComponentActivity() {
             conversation.add(ChatMessage(fromUser = false, text = offlineResult))
             if (conversation.size > 100) conversation.removeAt(0)
             persistConversation()
-            if (autoSpeakEnabled.value) speakText(offlineResult)
+            if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(offlineResult)
             return
         }
 
@@ -437,7 +440,7 @@ class MainActivity : ComponentActivity() {
                             brainStatus.value = if (hits.isNotEmpty()) "OFFLINE NEET KNOWLEDGE" else "UNAVAILABLE"
                             conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
                             persistConversation()
-                            if (autoSpeakEnabled.value) speakText(reply)
+                            if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(reply)
                         }
                     }.start()
                     return@runOnUiThread
@@ -451,7 +454,7 @@ class MainActivity : ComponentActivity() {
                 assistantReply.value = response.reply
                 conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = response.reply, sources = response.sources)
                 persistConversation()
-                if (autoSpeakEnabled.value) speakText(response.reply)
+                if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(response.reply)
             }
         }
     }
@@ -467,7 +470,7 @@ class MainActivity : ComponentActivity() {
         conversation.add(ChatMessage(fromUser = false, text = reply))
         if (conversation.size > 100) conversation.removeAt(0)
         persistConversation()
-        if (autoSpeakEnabled.value) speakText(reply)
+        if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(reply)
     }
 
     private fun clearConversation() {
@@ -507,6 +510,7 @@ class MainActivity : ComponentActivity() {
         pendingSpeech = null
         textToSpeech?.stop()
         speaking.value = false
+        resumeVoiceConversationIfActive()
     }
 
     private fun startResearch() {
@@ -526,6 +530,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun speakText(text: String) {
+        if (voiceConversationActive.value) pauseVoiceConversationListening()
         val engine = textToSpeech
         if (ttsReady && engine != null) {
             val speechLocale = when {
@@ -551,6 +556,7 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleBackgroundListening() {
         if (backgroundListening.value) {
+            voiceConversationActive.value = false;
             startService(Intent(this, BackgroundVoiceService::class.java).setAction(BackgroundVoiceService.ACTION_STOP))
             backgroundListening.value = false; listening.value = false
             return
@@ -571,6 +577,7 @@ class MainActivity : ComponentActivity() {
         if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
             assistantReply.value = "No Android speech recognition service is available on this device."; return
         }
+        voiceConversationActive.value = true
         val serviceIntent = Intent(this, BackgroundVoiceService::class.java)
             .setAction(BackgroundVoiceService.ACTION_START)
             .putExtra(BackgroundVoiceService.EXTRA_LANGUAGE, languageMode.value)
@@ -581,6 +588,17 @@ class MainActivity : ComponentActivity() {
         } catch (error: Exception) {
             backgroundListening.value = false; listening.value = false
             assistantReply.value = "Could not start background listening: " + (error.message ?: "Android blocked the microphone service.")
+        }
+    }
+
+    private fun pauseVoiceConversationListening() {
+        if (voiceConversationActive.value) startService(Intent(this, BackgroundVoiceService::class.java).setAction(BackgroundVoiceService.ACTION_PAUSE))
+    }
+
+    private fun resumeVoiceConversationIfActive() {
+        if (voiceConversationActive.value) {
+            startService(Intent(this, BackgroundVoiceService::class.java).setAction(BackgroundVoiceService.ACTION_RESUME).putExtra(BackgroundVoiceService.EXTRA_LANGUAGE, languageMode.value))
+            listening.value = true
         }
     }
 
@@ -620,6 +638,7 @@ class MainActivity : ComponentActivity() {
         textToSpeech?.stop()
         speaking.value = false
         if (voiceReceiverRegistered) { runCatching { unregisterReceiver(voiceReceiver) }; voiceReceiverRegistered = false }
+        voiceConversationActive.value = false
         textToSpeech?.shutdown()
         textToSpeech = null
         if (::offlineLearningCoordinator.isInitialized) offlineLearningCoordinator.close()
