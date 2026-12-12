@@ -3,6 +3,9 @@ package com.jarvis.assistant
 import java.text.DecimalFormat
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
+import java.util.UUID
+import kotlin.random.Random
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToLong
@@ -33,6 +36,28 @@ object OfflineAssistant {
                 }.getOrElse { "I couldn't calculate that. Use numbers and +, -, *, /, parentheses." }
             }
             lower.startsWith("convert ") -> convert(command.substring(8).trim())
+            lower == "flip coin" || lower == "coin" -> "Coin toss: " + if (Random.nextBoolean()) "Heads" else "Tails"
+            lower == "roll dice" || lower == "dice" -> "Dice: ${Random.nextInt(1, 7)}"
+            lower.startsWith("roll ") -> roll(command.substringAfter(' ').trim())
+            lower.startsWith("random ") -> randomNumber(command.substringAfter(' ').trim())
+            lower.startsWith("choose ") -> choose(command.substringAfter(' ').trim())
+            lower.startsWith("words ") -> "Words: ${command.substringAfter(' ').trim().split(Regex("\\s+")).count { it.isNotBlank() }}"
+            lower.startsWith("chars ") -> "Characters: ${command.substringAfter(' ').length - 6}"
+            lower.startsWith("reverse ") -> command.substringAfter(' ').reversed()
+            lower.startsWith("uppercase ") -> command.substringAfter(' ').uppercase(Locale.ROOT)
+            lower.startsWith("lowercase ") -> command.substringAfter(' ').lowercase(Locale.ROOT)
+            lower.startsWith("titlecase ") -> command.substringAfter(' ').trim().split(Regex("\\s+")).joinToString(" ") { it.replaceFirstChar { ch -> ch.titlecase(Locale.ROOT) } }
+            lower.startsWith("clean text ") -> command.substringAfter("clean text ", "").trim().replace(Regex("\\s+"), " ")
+            lower.startsWith("vowels ") -> "Vowels: ${command.substringAfter(' ').count { it.lowercaseChar() in "aeiou" }}"
+            lower.startsWith("palindrome ") -> palindrome(command.substringAfter(' ').trim())
+            lower.startsWith("binary ") -> radix(command.substringAfter(' ').trim(), 2)
+            lower.startsWith("hex ") -> radix(command.substringAfter(' ').trim(), 16)
+            lower.startsWith("decimal ") -> decimal(command.substringAfter(' ').trim())
+            lower == "uuid" -> UUID.randomUUID().toString()
+            lower.startsWith("weekday ") -> weekday(command.substringAfter(' ').trim())
+            lower.startsWith("days until ") -> daysUntil(command.substringAfter("days until ").trim())
+            lower.startsWith("leap year ") -> leapYear(command.substringAfter(' ').trim())
+            lower.startsWith("percent ") -> percent(command.substringAfter(' ').trim())
             else -> null
         }
     }
@@ -75,6 +100,69 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
         "c" -> "c"
         "f" -> "f"
         else -> value
+    }
+
+
+    private fun roll(raw: String): String {
+        val sides = raw.toIntOrNull() ?: return "Try: roll 20"
+        if (sides !in 2..1_000_000) return "Choose between 2 and 1,000,000 sides."
+        return "Roll (d$sides): ${Random.nextInt(1, sides + 1)}"
+    }
+
+    private fun randomNumber(raw: String): String {
+        val parts = raw.split(Regex("\\s+")).mapNotNull { it.toIntOrNull() }
+        if (parts.size != 2 || parts[0] > parts[1]) return "Try: random 10 50"
+        if (parts[1].toLong() - parts[0].toLong() > 2_000_000_000L) return "Range is too large."
+        return "Random number: ${Random.nextInt(parts[0], parts[1] + 1)}"
+    }
+
+    private fun choose(raw: String): String {
+        val options = raw.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+        if (options.size < 2) return "Try: choose tea | coffee | water"
+        return "I choose: ${options.random()}"
+    }
+
+    private fun palindrome(raw: String): String {
+        val normalized = raw.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+        if (normalized.isBlank()) return "Add some text after 'palindrome'."
+        return if (normalized == normalized.reversed()) "Yes — that's a palindrome." else "No — that's not a palindrome."
+    }
+
+    private fun radix(raw: String, base: Int): String {
+        val value = raw.toLongOrNull() ?: return "Enter a whole number, for example: ${if (base == 2) "binary" else "hex"} 42"
+        return if (base == 2) "Binary: ${value.toString(2)}" else "Hex: ${value.toString(16).uppercase(Locale.ROOT)}"
+    }
+
+    private fun decimal(raw: String): String {
+        val value = raw.toLongOrNull(2) ?: return "Try: decimal 101010"
+        return "Decimal: $value"
+    }
+
+    private fun weekday(raw: String): String = runCatching {
+        "Weekday: " + LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH))
+    }.getOrElse { "Use date format YYYY-MM-DD, for example: weekday 2026-12-25" }
+
+    private fun daysUntil(raw: String): String = runCatching {
+        val days = ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(raw))
+        when {
+            days > 0 -> "$days days to go."
+            days == 0L -> "That's today."
+            else -> "${-days} days have passed."
+        }
+    }.getOrElse { "Use date format YYYY-MM-DD, for example: days until 2026-12-25" }
+
+    private fun leapYear(raw: String): String {
+        val year = raw.toIntOrNull() ?: return "Try: leap year 2028"
+        if (year !in 1..9999) return "Enter a year from 1 to 9999."
+        return if (java.time.Year.isLeap(year.toLong())) "$year is a leap year." else "$year is not a leap year."
+    }
+
+    private fun percent(raw: String): String {
+        val match = Regex("^(-?\\d+(?:\\.\\d+)?)\\s+of\\s+(-?\\d+(?:\\.\\d+)?)$", RegexOption.IGNORE_CASE).find(raw)
+            ?: return "Try: percent 15 of 240"
+        val rate = match.groupValues[1].toDouble()
+        val total = match.groupValues[2].toDouble()
+        return "Result: ${numberFormat.format(total * rate / 100.0)}"
     }
 
     /** Recursive-descent parser; no eval, scripting engine, or network access. */
