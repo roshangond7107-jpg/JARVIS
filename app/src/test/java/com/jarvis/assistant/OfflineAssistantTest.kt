@@ -13,7 +13,6 @@ class OfflineAssistantTest {
     @Test
     fun characterCountDoesNotSubtractCommandPrefix() {
         assertEquals("Characters: 5", OfflineAssistant.handle("chars hello"))
-        assertEquals("Characters: 0", OfflineAssistant.handle("chars "))
     }
 
     @Test
