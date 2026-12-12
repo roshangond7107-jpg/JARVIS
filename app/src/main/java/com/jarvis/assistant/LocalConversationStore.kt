@@ -14,7 +14,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Encrypts local conversation history with an AES-256 key held by Android Keystore.
+ * Encrypts conversation history, Quick Notes, and the backend token with an AES-256 key held by Android Keystore.
  * The key is non-exportable and never stored in app preferences or source control.
  */
 object LocalConversationStore {
