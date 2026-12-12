@@ -101,6 +101,7 @@ fun JarvisHome(
     var showClearDialog by remember { mutableStateOf(false) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showBackendDialog by remember { mutableStateOf(false) }
+    var showControls by remember { mutableStateOf(false) }
     var backendUrlDraft by remember { mutableStateOf(backendUrl) }
     var backendTokenDraft by remember { mutableStateOf("") }
     MaterialTheme(colorScheme = darkColorScheme(
@@ -147,22 +148,62 @@ fun JarvisHome(
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
-                        Surface(onClick = { onLanguageModeChange(option) }, shape = RoundedCornerShape(8.dp),
-                            color = if (languageMode == option) Color(0xFF174456) else Color(0xFF172331)) {
-                            Text(option, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-                                color = if (languageMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        onClick = { showControls = !showControls },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Panel.copy(alpha = 0.78f)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "CONTROLS  ·  $languageMode  ·  $conversationMode",
+                                color = Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.7.sp
+                            )
+                            Text(if (showControls) "−" else "+", color = Cyan, fontSize = 16.sp)
                         }
                     }
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH").forEach { option ->
-                        Surface(onClick = { onConversationModeChange(option) }, shape = RoundedCornerShape(8.dp),
-                            color = if (conversationMode == option) Color(0xFF174456) else Color(0xFF172331)) {
-                            Text(option, modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-                                color = if (conversationMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    if (showControls) {
+                        Spacer(Modifier.height(8.dp))
+                        Text("LANGUAGE", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
+                                Surface(onClick = { onLanguageModeChange(option) }, shape = RoundedCornerShape(8.dp),
+                                    color = if (languageMode == option) Color(0xFF174456) else Color(0xFF172331)) {
+                                    Text(option, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                        color = if (languageMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Text("RESPONSE STYLE", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
+                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH").forEach { option ->
+                                Surface(onClick = { onConversationModeChange(option) }, shape = RoundedCornerShape(8.dp),
+                                    color = if (conversationMode == option) Color(0xFF174456) else Color(0xFF172331)) {
+                                    Text(option, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+                                        color = if (conversationMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(7.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Surface(onClick = onToggleWebSearch, shape = RoundedCornerShape(8.dp),
+                                color = if (webSearchEnabled) Color(0xFF174456) else Color(0xFF172331)) {
+                                Text(if (webSearchEnabled) "WEB SEARCH ON" else "WEB SEARCH OFF",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    color = if (webSearchEnabled) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            Surface(onClick = onToggleAutoSpeak, shape = RoundedCornerShape(8.dp),
+                                color = if (autoSpeakEnabled) Color(0xFF174456) else Color(0xFF172331)) {
+                                Text(if (autoSpeakEnabled) "VOICE REPLY ON" else "VOICE REPLY OFF",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }
@@ -261,22 +302,7 @@ fun JarvisHome(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(onClick = onToggleWebSearch, shape = RoundedCornerShape(9.dp),
-                                color = if (webSearchEnabled) Color(0xFF174456) else Color(0xFF172331)) {
-                                Text(if (webSearchEnabled) "WEB ON" else "WEB OFF",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    color = if (webSearchEnabled) Cyan else Muted, fontSize = 8.sp,
-                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
-                            }
-                            Surface(onClick = onToggleAutoSpeak, shape = RoundedCornerShape(9.dp),
-                                color = if (autoSpeakEnabled) Color(0xFF174456) else Color(0xFF172331)) {
-                                Text(if (autoSpeakEnabled) "VOICE ON" else "VOICE OFF",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                    color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 8.sp,
-                                    fontWeight = FontWeight.SemiBold, letterSpacing = 0.5.sp)
-                            }
-                        }
+                        Spacer(Modifier.width(1.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 onClick = onMicClick,
