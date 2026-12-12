@@ -69,6 +69,15 @@ object OfflineAssistant {
             lower.startsWith("days until ") -> daysUntil(command.substringAfter("days until ").trim())
             lower.startsWith("leap year ") -> leapYear(command.substringAfter(' ').trim())
             lower.startsWith("percent ") -> percent(command.substringAfter(' ').trim())
+            lower.startsWith("average ") -> average(command.substringAfter(' ').trim())
+            lower.startsWith("mean ") -> average(command.substringAfter(' ').trim())
+            lower.startsWith("prime ") -> prime(command.substringAfter(' ').trim())
+            lower.startsWith("factorial ") -> factorial(command.substringAfter(' ').trim())
+            lower.startsWith("gcd ") -> commonDivisor(command.substringAfter(' ').trim(), false)
+            lower.startsWith("lcm ") -> commonDivisor(command.substringAfter(' ').trim(), true)
+            lower.startsWith("discount ") -> discount(command.substringAfter(' ').trim())
+            lower.startsWith("tip ") -> tip(command.substringAfter(' ').trim())
+            lower.startsWith("simple interest ") -> simpleInterest(command.substringAfter("simple interest ", "").trim())
             else -> null
         }
     }
@@ -144,6 +153,73 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
         val options = raw.split("|").map { it.trim() }.filter { it.isNotEmpty() }
         if (options.size < 2) return "Try: choose tea | coffee | water"
         return "I choose: ${options.random()}"
+    }
+
+    private fun average(raw: String): String {
+        val values = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
+        if (values.size < 2 || values.size > 100 || values.any { !it.isFinite() }) {
+            return "Try: average 12 18 24 or average 12, 18, 24"
+        }
+        return "Average: ${numberFormat.format(values.average())} (from ${values.size} values)"
+    }
+
+    private fun prime(raw: String): String {
+        val n = raw.toLongOrNull() ?: return "Try: prime 97"
+        if (n < 0L || n > 1_000_000_000_000L) return "Enter a whole number from 0 to 1,000,000,000,000."
+        val isPrime = n >= 2 && (2L..kotlin.math.sqrt(n.toDouble()).toLong()).none { n % it == 0L }
+        return if (isPrime) "$n is prime." else "$n is not prime."
+    }
+
+    private fun factorial(raw: String): String {
+        val n = raw.toIntOrNull() ?: return "Try: factorial 5"
+        if (n !in 0..20) return "Enter an integer from 0 to 20 (Long result limit)."
+        var result = 1L
+        for (value in 2..n) result *= value.toLong()
+        return "$n! = $result"
+    }
+
+    private fun commonDivisor(raw: String, leastCommon: Boolean): String {
+        val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toLongOrNull() }
+        if (parts.size != 2) return if (leastCommon) "Try: lcm 12 18" else "Try: gcd 12 18"
+        var a = kotlin.math.abs(parts[0])
+        var b = kotlin.math.abs(parts[1])
+        val originalA = a
+        val originalB = b
+        while (b != 0L) { val remainder = a % b; a = b; b = remainder }
+        if (!leastCommon) return "GCD: $a"
+        if (a == 0L) return "LCM: 0"
+        val value = runCatching { Math.multiplyExact(originalA / a, originalB) }.getOrNull()
+            ?: return "LCM is outside the supported 64-bit integer range."
+        return "LCM: $value"
+    }
+
+    private fun discount(raw: String): String {
+        val match = Regex("^(-?\\d+(?:\\.\\d+)?)\\s+of\\s+(-?\\d+(?:\\.\\d+)?)$", RegexOption.IGNORE_CASE).find(raw)
+            ?: return "Try: discount 20 of 500"
+        val rate = match.groupValues[1].toDouble()
+        val price = match.groupValues[2].toDouble()
+        if (rate !in 0.0..100.0 || price < 0.0) return "Use a discount from 0 to 100% and a non-negative price."
+        val saved = price * rate / 100.0
+        return "Discount: ${numberFormat.format(saved)} | Final price: ${numberFormat.format(price - saved)}"
+    }
+
+    private fun tip(raw: String): String {
+        val match = Regex("^(-?\\d+(?:\\.\\d+)?)\\s+of\\s+(-?\\d+(?:\\.\\d+)?)$", RegexOption.IGNORE_CASE).find(raw)
+            ?: return "Try: tip 10 of 500"
+        val rate = match.groupValues[1].toDouble()
+        val bill = match.groupValues[2].toDouble()
+        if (rate !in 0.0..100.0 || bill < 0.0) return "Use a tip percentage from 0 to 100 and a non-negative bill."
+        val amount = bill * rate / 100.0
+        return "Tip: ${numberFormat.format(amount)} | Total: ${numberFormat.format(bill + amount)}"
+    }
+
+    private fun simpleInterest(raw: String): String {
+        val parts = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
+        if (parts.size != 3 || parts.any { !it.isFinite() } || parts.any { it < 0.0 }) {
+            return "Try: simple interest 1000 5 2 (principal, annual rate %, years)"
+        }
+        val interest = parts[0] * parts[1] * parts[2] / 100.0
+        return "Simple interest: ${numberFormat.format(interest)} | Total amount: ${numberFormat.format(parts[0] + interest)}"
     }
 
     private fun palindrome(raw: String): String {
