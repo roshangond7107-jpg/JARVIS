@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
     private var pendingSpeech: String? = null
+    private var activeStudyCard: OfflineKnowledgeStore.StoredCard? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -394,6 +395,35 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        if (spokenCommand in setOf("quiz me", "start quiz", "flashcard", "start flashcards")) {
+            startOfflineQuiz()
+            return
+        }
+        if (spokenCommand.startsWith("quiz me ") || spokenCommand.startsWith("start quiz on ")) {
+            val subject = spokenCommand.removePrefix("quiz me ").removePrefix("start quiz on ").trim()
+                .removePrefix("on ").takeIf { it.isNotBlank() }
+            startOfflineQuiz(subject)
+            return
+        }
+        if (spokenCommand in setOf("next question", "next flashcard", "next card")) {
+            startOfflineQuiz(activeStudyCard?.subject)
+            return
+        }
+        if (spokenCommand in setOf("show answer", "reveal answer", "answer")) {
+            val card = activeStudyCard
+            if (card == null) finishLocalCommand("There is no active quiz card. Say: quiz me.")
+            else {
+                activeStudyCard = null
+                finishLocalCommand("ANSWER · ${card.subject} · ${card.chapter}\n\n${card.answer}\n\nSay “next question” for another card.")
+            }
+            return
+        }
+        if (spokenCommand in setOf("end quiz", "stop quiz", "finish quiz")) {
+            activeStudyCard = null
+            finishLocalCommand("Quiz ended. Your study material remains saved offline.")
+            return
+        }
+
         if (spokenCommand.startsWith("learn from wikipedia ")) {
             val topic = cleanMessage.substringAfter("learn from wikipedia", "").trim()
             if (topic.isBlank()) {
@@ -577,6 +607,22 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    private fun startOfflineQuiz(subjectQuery: String? = null) {
+        if (!offlineLearningReady.value) {
+            finishLocalCommand("The offline study library is still preparing. Try again shortly.")
+            return
+        }
+        val card = runCatching { offlineLearningCoordinator.randomReviewCard(subjectQuery) }.getOrNull()
+        if (card == null) {
+            activeStudyCard = null
+            val subjectLabel = subjectQuery?.let { " for $it" }.orEmpty()
+            finishLocalCommand("No saved review cards$subjectLabel yet. Import or learn study material first.")
+            return
+        }
+        activeStudyCard = card
+        finishLocalCommand("OFFLINE QUICK QUIZ · ${card.subject} · ${card.chapter}\n\nQUESTION\n${card.prompt}\n\nSay “show answer” when ready, or “next question” to skip.")
+    }
+
     private fun setLanguageMode(mode: String) {
         languageMode.value = mode
         getSharedPreferences("jarvis_local", MODE_PRIVATE).edit().putString("language_mode_v1", mode).apply()
