@@ -220,7 +220,7 @@ fun JarvisHome(
                     onClick = onToggleVoiceConversation
                 )
                 Spacer(Modifier.height(5.dp))
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(220))) {
                     Surface(
                         onClick = { showControls = !showControls },
                         shape = RoundedCornerShape(12.dp),
