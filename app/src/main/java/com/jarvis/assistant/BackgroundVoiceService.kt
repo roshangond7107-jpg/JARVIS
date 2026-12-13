@@ -335,13 +335,12 @@ class BackgroundVoiceService : Service() {
             handler.postDelayed({ if (pendingReply == reply) finishReplyAndResume() }, 2500)
             return
         }
-        val locale = when (language) {
-            "HINDI" -> Locale.forLanguageTag("hi-IN")
-            "ENGLISH" -> Locale.forLanguageTag("en-IN")
-            "HINGLISH" -> if (reply.any { it.code in 0x0900..0x097F }) Locale.forLanguageTag("hi-IN") else Locale.forLanguageTag("en-IN")
-            else -> if (reply.any { it.code in 0x0900..0x097F }) Locale.forLanguageTag("hi-IN") else Locale.getDefault()
-        }
-        val availability = textToSpeech?.setLanguage(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+        val classicVoiceEnabled = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getBoolean("classic_jarvis_voice_v1", true)
+        val locale = JarvisVoiceProfile.preferredLocale(language, reply, classicVoiceEnabled)
+        val availability = textToSpeech?.let {
+            JarvisVoiceProfile.configure(it, locale, classicVoiceEnabled)
+        } ?: TextToSpeech.LANG_NOT_SUPPORTED
         if (availability < TextToSpeech.LANG_AVAILABLE) textToSpeech?.setLanguage(Locale.getDefault())
         val spokenText = VoiceReplyPolicy.conciseForSpeech(reply)
         publishSpeaking(true)
