@@ -1,21 +1,20 @@
-# JARVIS 0.5.0
+# JARVIS 0.6.0
 
-## Offline assistant and voice
-- Added square, cube, square-root, arbitrary-power, absolute-value and reciprocal commands.
-- Added even/odd checks, multiplication tables and positive-factor listing.
-- Added validation for invalid inputs and numeric overflow.
-- Background voice command set includes help, battery status, repeating the last answer, recalling the last user message, identity, language switching, and Quick Notes.
-- Kept background microphone use explicit, user-started and visible through the foreground-service notification.
+## Conversation productivity
+- Added in-chat search to find words and phrases across the locally saved conversation.
+- Added conversation export through Android's native share sheet as plain text.
+- Export includes speaker labels and available source links; the export is capped to a safe text size.
+- Search can be opened and dismissed without changing or deleting saved history.
 
 ## Release metadata
-- Android versionName: 0.5.0
-- Android versionCode: 17
+- Android versionName: 0.6.0
+- Android versionCode: 18
 
 ## Existing capabilities retained
 - Hindi, English and Hinglish modes; text and voice chat.
 - Encrypted local conversation history, Quick Notes and backend token storage.
 - Offline knowledge ingestion/search, imported-PDF learning foundation and study calculator.
-- Optional HTTPS backend, web-search preference, research flow, notifications and mature crimson/black interface.
+- Offline command tools, optional HTTPS backend, web-search preference, research flow, notifications and crimson/black interface.
 
 ## Known limitations
 - No local wake-word engine or embedded generative LLM is included.
