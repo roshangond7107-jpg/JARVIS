@@ -44,6 +44,9 @@ class OfflineLearningCoordinator(context: Context) {
     fun search(query: String, limit: Int = 8): List<OfflineKnowledgeStore.StoredChunk> =
         store.search(query, limit)
 
+    fun randomReviewCard(subjectQuery: String? = null): OfflineKnowledgeStore.StoredCard? =
+        store.randomCard(subjectQuery)
+
     fun learnedChapterCount(): Int = store.sourceCount()
     fun storedKnowledgeChunkCount(): Int = store.chunkCount()
     fun learnedSourceIds(): List<String> = store.learnedSources()
