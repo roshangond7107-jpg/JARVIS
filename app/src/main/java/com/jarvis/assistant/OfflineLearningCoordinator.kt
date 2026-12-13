@@ -47,6 +47,9 @@ class OfflineLearningCoordinator(context: Context) {
     fun randomReviewCard(subjectQuery: String? = null): OfflineKnowledgeStore.StoredCard? =
         store.randomCard(subjectQuery)
 
+    fun recordReview(card: OfflineKnowledgeStore.StoredCard, recalled: Boolean) =
+        store.recordCardReview(card, recalled)
+
     fun learnedChapterCount(): Int = store.sourceCount()
     fun storedKnowledgeChunkCount(): Int = store.chunkCount()
     fun learnedSourceIds(): List<String> = store.learnedSources()
