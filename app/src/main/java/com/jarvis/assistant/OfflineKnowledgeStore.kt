@@ -106,25 +106,59 @@ class OfflineKnowledgeStore(context: Context) :
 
     fun search(query: String, limit: Int = 8): List<StoredChunk> {
         if (query.isBlank() || limit <= 0) return emptyList()
-        val words = Regex("[\\p{L}\\p{N}]+").findAll(query.lowercase()).map { it.value }
-            .filter { it.length > 2 }.distinct().toList()
+        val normalizedQuery = query.trim().lowercase(java.util.Locale.ROOT)
+        val words = Regex("[\\p{L}\\p{N}]+").findAll(normalizedQuery).map { it.value }
+            .filter { it.length > 2 || it == "ph" || it.any(Char::isDigit) }.distinct().toList()
         if (words.isEmpty()) return emptyList()
+        // Terms are JSON string arrays; quoted matching avoids false hits such as "atom" in "anatomy".
         val where = words.joinToString(" OR ") { "LOWER(terms) LIKE ?" }
-        val args = words.map { "%$it%" }.toTypedArray()
+        val args = words.map { "%\\\"$it\\\"%" }.toTypedArray()
         val found = mutableListOf<Pair<StoredChunk, Int>>()
         readableDatabase.query(
             "chunks", arrayOf("source_id", "subject", "class_level", "chapter", "content", "terms"),
-            where, args, null, null, null, (limit * 4).coerceAtMost(100).toString()
+            where, args, null, null, null, (limit * 12).coerceAtMost(240).toString()
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val encodedTerms = JSONArray(cursor.getString(5))
                 val terms = (0 until encodedTerms.length()).map { encodedTerms.getString(it) }.toSet()
-                val score = words.count { it in terms }
-                found += StoredChunk(cursor.getString(0), cursor.getString(1), cursor.getInt(2),
-                    cursor.getString(3), cursor.getString(4), terms) to score
+                val overlap = words.count { it in terms }
+                val content = cursor.getString(4)
+                val chapter = cursor.getString(3)
+                val subject = cursor.getString(1)
+                val phraseBonus = if (normalizedQuery.length >= 4 && content.lowercase(java.util.Locale.ROOT).contains(normalizedQuery)) 4 else 0
+                val metadataBonus = if (chapter.lowercase(java.util.Locale.ROOT).contains(normalizedQuery) ||
+                    subject.lowercase(java.util.Locale.ROOT).contains(normalizedQuery)) 2 else 0
+                val score = overlap * 3 + phraseBonus + metadataBonus
+                found += StoredChunk(cursor.getString(0), subject, cursor.getInt(2),
+                    chapter, content, terms) to score
             }
         }
-        return found.sortedByDescending { it.second }.take(limit).map { it.first }
+        return found.sortedWith(compareByDescending<Pair<StoredChunk, Int>> { it.second }
+            .thenBy { it.first.chapter }.thenBy { it.first.text.length })
+            .take(limit).map { it.first }
+    }
+
+    data class StoredCard(
+        val prompt: String,
+        val answer: String,
+        val subject: String,
+        val chapter: String
+    )
+
+    fun randomCard(subjectQuery: String? = null): StoredCard? {
+        val normalized = subjectQuery?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotBlank() }
+        val selection = if (normalized == null) null else "LOWER(s.subject) LIKE ?"
+        val args = if (normalized == null) null else arrayOf("%$normalized%")
+        return readableDatabase.rawQuery(
+            "SELECT c.prompt, c.answer, s.subject, s.chapter " +
+                "FROM cards c INNER JOIN sources s ON s.source_id = c.source_id " +
+                (if (selection == null) "" else "WHERE $selection ") +
+                "ORDER BY RANDOM() LIMIT 1",
+            args
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) null
+            else StoredCard(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3))
+        }
     }
 
     fun sourceCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM sources", null).use {
