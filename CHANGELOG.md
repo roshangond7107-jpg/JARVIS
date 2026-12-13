@@ -1,3 +1,21 @@
+# JARVIS 0.8.0
+
+## Offline spaced repetition
+- Added persistent review scheduling for locally generated flashcards.
+- After revealing an answer, users can say or type `got it` or `review again`.
+- Remembered cards use increasing intervals: 1, 3, 7, 14, 30 and 60 days.
+- Cards marked for more practice become due again after 10 minutes.
+- Review count, correct count, last-reviewed time and due time are stored in SQLite.
+- Existing v0.7.0 knowledge databases migrate additively to schema version 2; existing sources and cards are preserved.
+- Foreground and explicitly enabled background voice support the feedback commands.
+
+## Tests
+- Added unit tests for interval progression, short retry scheduling and defensive handling of invalid review counts.
+
+## Release metadata
+- Android versionName: 0.8.0
+- Android versionCode: 21
+
 # JARVIS 0.7.0
 
 ## Offline study mode
