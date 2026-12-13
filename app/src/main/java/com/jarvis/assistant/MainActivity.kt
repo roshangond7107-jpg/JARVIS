@@ -227,6 +227,7 @@ class MainActivity : ComponentActivity() {
                 onToggleVoiceConversation = ::toggleBackgroundListening,
                 onSpeakClick = { if (speaking.value) stopSpeaking() else speakReply() },
                 onClearHistory = ::clearConversation,
+                onExportConversation = ::exportConversation,
                 backendUrl = backendUrl.value,
                 backendTokenConfigured = backendToken.value.isNotBlank(),
                 backendTestStatus = backendTestStatus.value,
@@ -287,6 +288,34 @@ class MainActivity : ComponentActivity() {
         if (!prefs.getBoolean("intelligence_notification_permission_asked", false)) {
             intelligenceNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    private fun exportConversation() {
+        if (conversation.isEmpty()) {
+            assistantReply.value = "There is no conversation to export yet."
+            return
+        }
+        val exportedText = buildString {
+            appendLine("J.A.R.V.I.S. — Conversation Export")
+            appendLine()
+            conversation.forEach { message ->
+                appendLine(if (message.fromUser) "YOU" else "JARVIS")
+                appendLine(message.text)
+                if (message.sources.isNotEmpty()) {
+                    message.sources.forEach { source ->
+                        appendLine("Source: ${source.title} — ${source.url}")
+                    }
+                }
+                appendLine()
+            }
+        }.take(200_000)
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "JARVIS conversation")
+            putExtra(Intent.EXTRA_TEXT, exportedText)
+        }
+        runCatching { startActivity(Intent.createChooser(shareIntent, "Export conversation")) }
+            .onFailure { assistantReply.value = "Could not open the share sheet." }
     }
 
     private fun sendMessage(message: String) {
