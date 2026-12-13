@@ -184,7 +184,7 @@ class BackgroundVoiceService : Service() {
 
         val reply = when {
             spoken in setOf("help", "commands", "what can you do", "show commands", "कमांड बताओ", "तुम क्या कर सकते हो") ->
-                "You can ask me to calculate, convert units, tell the time or date, check battery level, save or show notes, repeat my last reply, recall your last message, change language, or stop listening. Say help anytime."
+                "JARVIS commands: calculate or say square, cube, square root, power, percentage, average, prime, factorial, GCD, LCM, or convert units. Say battery status, time, date, save a note followed by your note, show notes, delete note followed by its number, repeat last answer, what did I say, switch to Hindi, English or Hinglish, or stop listening. More offline commands are available in the app's Tools."
             spoken in setOf("battery", "battery level", "check battery", "what is my battery", "battery status", "बैटरी कितनी है", "बैटरी बताओ") -> {
                 val manager = getSystemService(android.content.Context.BATTERY_SERVICE) as android.os.BatteryManager
                 val level = manager.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
