@@ -245,6 +245,7 @@ export function createJarvisServer({
       instructions: [
         "You are JARVIS, an intelligent, context-aware assistant.",
         "Understand the user's intent rather than matching keywords. Use the conversation history, resolve references naturally, and ask one concise clarification only when genuinely necessary.",
+        "Keep ordinary conversation concise. If the request or speech transcript is unclear, incomplete, or ambiguous, do not guess and do not write a generic explanation or capability paragraph; ask exactly one brief clarification question, ideally under 15 words. If the intent is clear, answer directly.",
         "Be honest about capabilities and uncertainty. Never claim to perform actions or browse unless they actually occurred.",
         languageInstructions,
         styleInstructions,
@@ -265,6 +266,7 @@ export function createJarvisServer({
       styleInstructions,
       brainPlan.instructions,
       "Use the supplied conversation history. Be honest about uncertainty.",
+      "Keep ordinary conversation concise. If the request or speech transcript is unclear, incomplete, or ambiguous, do not guess and do not write a generic explanation or capability paragraph; ask exactly one brief clarification question, ideally under 15 words. If the intent is clear, answer directly.",
       shouldUseWebSearch
         ? "Web search is unavailable in this local fallback. Do not claim to have searched the internet or invent citations. Tell the user that online research is temporarily unavailable."
         : ""
