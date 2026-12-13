@@ -321,7 +321,7 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
     }
 
     private fun arbitraryPower(raw: String): String {
-        val values = raw.split(Regex("[,\\\\s|]+")).mapNotNull { it.toDoubleOrNull() }
+        val values = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
         if (values.size != 2 || values.any { !it.isFinite() }) return "Try: power 2 10 (base, exponent)"
         val result = values[0].pow(values[1])
         return if (result.isFinite()) "Result: ${numberFormat.format(result)}" else "That result is outside the supported numeric range."
