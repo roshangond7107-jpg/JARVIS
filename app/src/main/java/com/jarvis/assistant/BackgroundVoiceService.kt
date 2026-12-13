@@ -183,6 +183,19 @@ class BackgroundVoiceService : Service() {
             .getOrDefault(mutableListOf())
 
         val reply = when {
+            spoken in setOf("help", "commands", "what can you do", "show commands", "कमांड बताओ", "तुम क्या कर सकते हो") ->
+                "You can ask me to calculate, convert units, tell the time or date, check battery level, save or show notes, repeat my last reply, recall your last message, change language, or stop listening. Say help anytime."
+            spoken in setOf("battery", "battery level", "check battery", "what is my battery", "battery status", "बैटरी कितनी है", "बैटरी बताओ") -> {
+                val manager = getSystemService(android.content.Context.BATTERY_SERVICE) as android.os.BatteryManager
+                val level = manager.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                if (level in 0..100) "Battery level is $level percent." else "I couldn't read the battery level."
+            }
+            spoken in setOf("repeat", "repeat that", "say that again", "last answer", "repeat last answer", "फिर से बोलो") ->
+                recent.lastOrNull { !it.fromUser }?.text ?: "I don't have an earlier reply to repeat."
+            spoken in setOf("what did i say", "my last message", "repeat my last message", "मैंने क्या कहा", "मेरा पिछला मैसेज") ->
+                recent.lastOrNull { it.fromUser }?.text ?: "I don't have an earlier message from you."
+            spoken in setOf("who are you", "your name", "introduce yourself", "तुम कौन हो", "तुम्हारा नाम क्या है") ->
+                "I'm JARVIS, your on-device assistant. I can handle offline commands, quick notes and basic conversation while background voice is enabled."
             spoken in setOf("stop listening", "turn off listening", "सुनना बंद करो") -> {
                 val response = "Background listening stopped."
                 saveTurn(clean, response, recent)
