@@ -187,6 +187,8 @@ test("authenticated chat forwards web-search preference and returns citations", 
     assert.deepEqual(providerRequest.body.tools, [{ type: "web_search" }]);
     assert.match(providerRequest.body.instructions, /conversational Hinglish/);
     assert.match(providerRequest.body.instructions, /Teach step by step/);
+    assert.match(providerRequest.body.instructions, /ask exactly one brief clarification question/);
+    assert.match(providerRequest.body.instructions, /under 15 words/);
     assert.deepEqual(providerRequest.body.input, [{ role: "user", content: "Find current information" }]);
   });
 });
@@ -365,6 +367,8 @@ test("local Ollama health is reported as configured and receives language/style 
     assert.equal(response.status, 200);
     assert.match(requestBody.messages[0].content, /conversational Hinglish/);
     assert.match(requestBody.messages[0].content, /Teach step by step/);
+    assert.match(requestBody.messages[0].content, /ask exactly one brief clarification question/);
+    assert.match(requestBody.messages[0].content, /under 15 words/);
   });
 });
 
