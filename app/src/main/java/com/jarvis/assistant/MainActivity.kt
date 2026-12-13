@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
     private var ttsReady = false
     private var pendingSpeech: String? = null
     private var activeStudyCard: OfflineKnowledgeStore.StoredCard? = null
+    private var activeStudySubject: String? = null
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -406,7 +407,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (spokenCommand in setOf("next question", "next flashcard", "next card")) {
-            startOfflineQuiz(activeStudyCard?.subject)
+            startOfflineQuiz(activeStudySubject)
             return
         }
         if (spokenCommand in setOf("show answer", "reveal answer", "answer")) {
@@ -420,6 +421,7 @@ class MainActivity : ComponentActivity() {
         }
         if (spokenCommand in setOf("end quiz", "stop quiz", "finish quiz")) {
             activeStudyCard = null
+            activeStudySubject = null
             finishLocalCommand("Quiz ended. Your study material remains saved offline.")
             return
         }
@@ -615,11 +617,13 @@ class MainActivity : ComponentActivity() {
         val card = runCatching { offlineLearningCoordinator.randomReviewCard(subjectQuery) }.getOrNull()
         if (card == null) {
             activeStudyCard = null
+            activeStudySubject = null
             val subjectLabel = subjectQuery?.let { " for $it" }.orEmpty()
             finishLocalCommand("No saved review cards$subjectLabel yet. Import or learn study material first.")
             return
         }
         activeStudyCard = card
+        activeStudySubject = card.subject
         finishLocalCommand("OFFLINE QUICK QUIZ · ${card.subject} · ${card.chapter}\n\nQUESTION\n${card.prompt}\n\nSay “show answer” when ready, or “next question” to skip.")
     }
 
