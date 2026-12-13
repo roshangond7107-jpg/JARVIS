@@ -38,6 +38,7 @@ class BackgroundVoiceService : Service() {
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
     private var pendingReply: String? = null
+    private var activeStudyCard: OfflineKnowledgeStore.StoredCard? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -247,6 +248,24 @@ class BackgroundVoiceService : Service() {
                         .fold({ "Deleted note $index." }, { "I couldn't update saved notes securely." })
                 }
             }
+            spoken in setOf("quiz me", "start quiz", "flashcard", "start flashcards") ->
+                nextStudyCard()
+            spoken.startsWith("quiz me ") || spoken.startsWith("start quiz on ") ->
+                nextStudyCard(spoken.removePrefix("quiz me ").removePrefix("start quiz on ").trim().removePrefix("on "))
+            spoken in setOf("next question", "next flashcard", "next card") ->
+                nextStudyCard(activeStudyCard?.subject)
+            spoken in setOf("show answer", "reveal answer", "answer") -> {
+                val card = activeStudyCard
+                if (card == null) "There is no active quiz card. Say: quiz me."
+                else {
+                    activeStudyCard = null
+                    "Answer. ${card.subject}. ${card.answer}. Say next question for another card."
+                }
+            }
+            spoken in setOf("end quiz", "stop quiz", "finish quiz") -> {
+                activeStudyCard = null
+                "Quiz ended. Your study material remains saved offline."
+            }
             else -> OfflineAssistant.handle(commandText)
                 ?: OfflineConversationEngine.respond(commandText, language, recent)
                 ?: VoiceReplyPolicy.notUnderstood(language)
@@ -254,6 +273,25 @@ class BackgroundVoiceService : Service() {
         saveTurn(clean, reply, recent)
         broadcastReply(clean, reply)
         speakReply(reply)
+    }
+
+    private fun nextStudyCard(subjectQuery: String? = null): String {
+        val coordinator = OfflineLearningCoordinator(this)
+        return try {
+            val card = coordinator.randomReviewCard(subjectQuery)
+            if (card == null) {
+                activeStudyCard = null
+                val subjectLabel = subjectQuery?.takeIf { it.isNotBlank() }?.let { " for $it" }.orEmpty()
+                "No saved review cards$subjectLabel yet. Learn or import study material first."
+            } else {
+                activeStudyCard = card
+                "Offline quick quiz. ${card.subject}. Question: ${card.prompt}. Say show answer when ready, or next question to skip."
+            }
+        } catch (_: Exception) {
+            "I couldn't open the offline study cards right now."
+        } finally {
+            coordinator.close()
+        }
     }
 
     private fun saveTurn(input: String, reply: String, recent: List<ChatMessage>) {
