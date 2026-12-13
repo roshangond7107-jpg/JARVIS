@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -334,7 +335,7 @@ fun JarvisHome(
                                     shape = RoundedCornerShape(16.dp),
                                     color = if (message.fromUser) Color(0xD92A1420) else Panel.copy(alpha = 0.88f)
                                 ) {
-                                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                                         Text(
                                             message.text,
                                             color = Color(0xFFEAF4FA),
@@ -373,7 +374,7 @@ fun JarvisHome(
                 }
 
                 Column(
-                    modifier = Modifier.fillMaxWidth().background(Panel.copy(alpha = 0.92f), RoundedCornerShape(22.dp)).padding(if (compactLayout) 12.dp else 16.dp)
+                    modifier = Modifier.fillMaxWidth().background(Panel.copy(alpha = 0.94f), RoundedCornerShape(20.dp)).padding(if (compactLayout) 10.dp else 14.dp)
                 ) {
                     BasicTextField(
                         value = transcript,
@@ -391,7 +392,7 @@ fun JarvisHome(
                             }
                         }
                     )
-                    Spacer(Modifier.height(if (compactLayout) 10.dp else 16.dp))
+                    Spacer(Modifier.height(if (compactLayout) 8.dp else 12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -402,9 +403,9 @@ fun JarvisHome(
                                 onClick = onSpeakClick,
                                 enabled = !sending,
                                 shape = CircleShape,
-                                color = if (sending) Color(0xFF172331) else CrimsonGlow.copy(alpha = 0.48f)
+                                color = if (sending) Color(0xFF38232B) else CrimsonGlow.copy(alpha = 0.42f)
                             ) {
-                                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
                                     Text(if (speaking) "STOP" else "SAY", color = if (speaking) Color(0xFFFFA8A8) else Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -412,9 +413,9 @@ fun JarvisHome(
                                 onClick = { if (!sending) onSend(transcript) },
                                 enabled = !sending,
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (sending) Color(0xFF62404A) else Cyan
+                                color = if (sending) Color(0xFF62404A) else Color(0xFFE35B70)
                             ) {
-                                Box(Modifier.padding(horizontal = 15.dp, vertical = 13.dp), contentAlignment = Alignment.Center) {
+                                Box(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), contentAlignment = Alignment.Center) {
                                     Text(if (sending) "WAIT" else "SEND", color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                                 }
                             }
