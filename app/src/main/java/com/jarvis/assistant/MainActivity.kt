@@ -413,10 +413,15 @@ class MainActivity : ComponentActivity() {
         if (spokenCommand in setOf("show answer", "reveal answer", "answer")) {
             val card = activeStudyCard
             if (card == null) finishLocalCommand("There is no active quiz card. Say: quiz me.")
-            else {
-                activeStudyCard = null
-                finishLocalCommand("ANSWER · ${card.subject} · ${card.chapter}\n\n${card.answer}\n\nSay “next question” for another card.")
-            }
+            else finishLocalCommand("ANSWER · ${card.subject} · ${card.chapter}\n\n${card.answer}\n\nSay “got it” if you remembered, or “review again” if you need practice.")
+            return
+        }
+        if (spokenCommand in setOf("got it", "i knew it", "remembered", "easy", "मुझे आता था", "याद था")) {
+            recordActiveStudyReview(true)
+            return
+        }
+        if (spokenCommand in setOf("review again", "didn't know", "did not know", "forgot", "need practice", "फिर से पढ़ना है")) {
+            recordActiveStudyReview(false)
             return
         }
         if (spokenCommand in setOf("end quiz", "stop quiz", "finish quiz")) {
@@ -624,7 +629,27 @@ class MainActivity : ComponentActivity() {
         }
         activeStudyCard = card
         activeStudySubject = card.subject
-        finishLocalCommand("OFFLINE QUICK QUIZ · ${card.subject} · ${card.chapter}\n\nQUESTION\n${card.prompt}\n\nSay “show answer” when ready, or “next question” to skip.")
+        finishLocalCommand("OFFLINE QUICK QUIZ · ${card.subject} · ${card.chapter}\n\nQUESTION\n${card.prompt}\n\nSay “show answer” when ready, then “got it” or “review again”.")
+    }
+
+    private fun recordActiveStudyReview(recalled: Boolean) {
+        val card = activeStudyCard
+        if (card == null) {
+            finishLocalCommand("No active flashcard to review. Say quiz me first.")
+            return
+        }
+        val coordinator = OfflineLearningCoordinator(this)
+        try {
+            coordinator.recordReview(card, recalled)
+            val result = if (recalled) "Marked as remembered. I'll bring it back later for revision."
+                else "Added to your short-term review queue. You'll see it again soon."
+            activeStudyCard = null
+            finishLocalCommand(result + " Say next question to continue.")
+        } catch (_: Exception) {
+            finishLocalCommand("I couldn't save the review result. The card is still available.")
+        } finally {
+            coordinator.close()
+        }
     }
 
     private fun setLanguageMode(mode: String) {
