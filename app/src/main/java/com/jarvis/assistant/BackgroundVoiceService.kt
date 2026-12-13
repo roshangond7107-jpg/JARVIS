@@ -65,9 +65,11 @@ class BackgroundVoiceService : Service() {
     private fun beginRecognition() {
         if (!active || paused) return
         runCatching {
-            recognizer?.destroy()
-            recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
-                setRecognitionListener(object : RecognitionListener {
+            // Reuse one recognizer instance across listening cycles. Recreating it after
+            // every phrase can make some Android speech providers replay their startup chime.
+            if (recognizer == null) {
+                recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+                    setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
                     override fun onBeginningOfSpeech() = Unit
                     override fun onRmsChanged(rmsdB: Float) = Unit
@@ -92,7 +94,8 @@ class BackgroundVoiceService : Service() {
                         // A fresh recognizer avoids providers that remain busy after an error.
                         scheduleRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1200 else 650)
                     }
-                })
+                    })
+                }
             }
             val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -118,9 +121,9 @@ class BackgroundVoiceService : Service() {
     private fun pauseRecognition() {
         paused = true
         handler.removeCallbacksAndMessages(null)
+        // Cancel the current capture but keep the recognizer instance alive.
+        // It is reused after JARVIS finishes speaking, reducing provider reinitialization.
         runCatching { recognizer?.cancel() }
-        recognizer?.destroy()
-        recognizer = null
     }
 
     private fun buildNotification(): Notification {
