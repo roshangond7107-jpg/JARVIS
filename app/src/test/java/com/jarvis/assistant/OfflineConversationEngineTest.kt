@@ -49,6 +49,11 @@ class OfflineConversationEngineTest {
         assertTrue(OfflineConversationEngine.isStudyRequest("इस formula को समझाओ"))
         assertEquals(false, OfflineConversationEngine.isStudyRequest("I am bored, talk to me"))
         assertEquals(false, OfflineConversationEngine.isStudyRequest("What are you doing today?"))
+        assertEquals(false, OfflineConversationEngine.isStudyRequest("Explain why my phone battery drains quickly"))
+        assertEquals(false, OfflineConversationEngine.isStudyRequest("Calculate my monthly expenses"))
+        assertEquals(false, OfflineConversationEngine.isStudyRequest("Wave goodbye to everyone"))
+        assertTrue(OfflineConversationEngine.isStudyRequest("Explain the first law of thermodynamics"))
+        assertTrue(OfflineConversationEngine.isStudyRequest("Calculate this physics numerical"))
     }
     @Test
     fun respondsToCasualSmallTalkWithoutStudyRouting() {
