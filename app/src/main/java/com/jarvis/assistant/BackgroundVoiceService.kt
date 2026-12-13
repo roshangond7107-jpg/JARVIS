@@ -34,6 +34,7 @@ class BackgroundVoiceService : Service() {
     private var processing = false
     private var language = "AUTO"
     private var usingOnDeviceRecognizer = false
+    private var restartAttempts = 0
     private var textToSpeech: TextToSpeech? = null
     private var ttsReady = false
     private var pendingReply: String? = null
@@ -57,6 +58,22 @@ class BackgroundVoiceService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null) {
+            val wasEnabled = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getBoolean(BACKGROUND_ACTIVE_KEY, false)
+            if (wasEnabled && SpeechRecognizer.isRecognitionAvailable(this)) {
+                createNotificationChannel()
+                startForeground(NOTIFICATION_ID, buildNotification())
+                active = true
+                paused = false
+                publishState(true)
+                beginRecognition()
+            } else {
+                publishState(false)
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
         when (intent?.action) {
             ACTION_QUERY_STATUS -> {
                 publishState(active)
@@ -104,7 +121,7 @@ class BackgroundVoiceService : Service() {
                     SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
                 } else SpeechRecognizer.createSpeechRecognizer(this)
                 recognizer?.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
+                    override fun onReadyForSpeech(params: android.os.Bundle?) { restartAttempts = 0 }
                     override fun onBeginningOfSpeech() = Unit
                     override fun onRmsChanged(rmsdB: Float) = Unit
                     override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -267,7 +284,11 @@ class BackgroundVoiceService : Service() {
 
     private fun scheduleRestart(delay: Long) {
         handler.removeCallbacksAndMessages(null)
-        if (active && !paused && !processing) handler.postDelayed({ beginRecognition() }, delay)
+        if (active && !paused && !processing) {
+            val backoff = (delay * (1L shl restartAttempts.coerceAtMost(3))).coerceAtMost(8_000L)
+            restartAttempts = (restartAttempts + 1).coerceAtMost(4)
+            handler.postDelayed({ beginRecognition() }, backoff)
+        }
     }
 
     private fun pauseRecognition() {
@@ -316,6 +337,7 @@ class BackgroundVoiceService : Service() {
         recognizer?.destroy()
         recognizer = null
         usingOnDeviceRecognizer = false
+        restartAttempts = 0
         publishState(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
