@@ -1,3 +1,17 @@
+# JARVIS 0.9.0
+
+## Classic JARVIS voice profile
+- Added a selectable Classic JARVIS Voice setting, enabled by default.
+- English speech prefers an installed British English Android TTS voice, with a measured pace and slightly lower pitch.
+- Hindi speech continues to use Hindi; Hinglish selects the voice locale according to the spoken script.
+- The profile is applied in both foreground and explicitly enabled background voice replies.
+- Uses the device's installed Android TTS voices. It does not bundle, clone, or reproduce the Iron Man film actor's voice; voice availability and sound quality depend on the device's speech engine.
+- Added locale-selection unit tests.
+
+## Release metadata
+- Android versionName: 0.9.0
+- Android versionCode: 22
+
 # JARVIS 0.8.0
 
 ## Offline spaced repetition
