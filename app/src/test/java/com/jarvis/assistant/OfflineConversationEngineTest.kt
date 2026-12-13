@@ -61,6 +61,13 @@ class OfflineConversationEngineTest {
         assertTrue(OfflineConversationEngine.respond("क्या चल रहा है", "HINDI")!!.contains("बात करने के लिए तैयार"))
     }
     @Test
+    fun understandsNaturalPhrasingForKnownOfflineTopics() {
+        assertTrue(OfflineConversationEngine.respond("tell me about photosynthesis")!!.contains("Photosynthesis"))
+        assertTrue(OfflineConversationEngine.respond("explain gravity")!!.contains("Gravity"))
+        assertNull(OfflineConversationEngine.respond("explain why my phone battery drains"))
+    }
+
+    @Test
     fun leavesUnknownQuestionsForKnowledgeSearch() {
         assertNull(OfflineConversationEngine.respond("Who won a specific local event yesterday?"))
     }
