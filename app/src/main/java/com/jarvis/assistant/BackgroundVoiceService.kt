@@ -39,6 +39,7 @@ class BackgroundVoiceService : Service() {
     private var ttsReady = false
     private var pendingReply: String? = null
     private var activeStudyCard: OfflineKnowledgeStore.StoredCard? = null
+    private var activeStudySubject: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -253,7 +254,7 @@ class BackgroundVoiceService : Service() {
             spoken.startsWith("quiz me ") || spoken.startsWith("start quiz on ") ->
                 nextStudyCard(spoken.removePrefix("quiz me ").removePrefix("start quiz on ").trim().removePrefix("on "))
             spoken in setOf("next question", "next flashcard", "next card") ->
-                nextStudyCard(activeStudyCard?.subject)
+                nextStudyCard(activeStudySubject)
             spoken in setOf("show answer", "reveal answer", "answer") -> {
                 val card = activeStudyCard
                 if (card == null) "There is no active quiz card. Say: quiz me."
@@ -264,6 +265,7 @@ class BackgroundVoiceService : Service() {
             }
             spoken in setOf("end quiz", "stop quiz", "finish quiz") -> {
                 activeStudyCard = null
+                activeStudySubject = null
                 "Quiz ended. Your study material remains saved offline."
             }
             else -> OfflineAssistant.handle(commandText)
@@ -281,10 +283,12 @@ class BackgroundVoiceService : Service() {
             val card = coordinator.randomReviewCard(subjectQuery)
             if (card == null) {
                 activeStudyCard = null
+                activeStudySubject = null
                 val subjectLabel = subjectQuery?.takeIf { it.isNotBlank() }?.let { " for $it" }.orEmpty()
                 "No saved review cards$subjectLabel yet. Learn or import study material first."
             } else {
                 activeStudyCard = card
+                activeStudySubject = card.subject
                 "Offline quick quiz. ${card.subject}. Question: ${card.prompt}. Say show answer when ready, or next question to skip."
             }
         } catch (_: Exception) {
