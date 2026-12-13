@@ -57,6 +57,28 @@ class OfflineAssistantTest {
     }
 
     @Test
+    fun v050AddsExpandedNumberCommands() {
+        assertEquals("Result: 144", OfflineAssistant.handle("square 12"))
+        assertEquals("Result: 125", OfflineAssistant.handle("cube 5"))
+        assertEquals("Square root: 9", OfflineAssistant.handle("sqrt 81"))
+        assertEquals("Result: 1,024", OfflineAssistant.handle("power 2 10"))
+        assertEquals("Absolute value: 25", OfflineAssistant.handle("absolute -25"))
+        assertEquals("Reciprocal: 0.25", OfflineAssistant.handle("reciprocal 4"))
+        assertEquals("17 is odd.", OfflineAssistant.handle("even or odd 17"))
+        assertEquals("Factors of 12: 1, 2, 3, 4, 6, 12", OfflineAssistant.handle("factors 12"))
+        assertEquals("12 × 1 = 12\\n12 × 2 = 24\\n12 × 3 = 36\\n12 × 4 = 48\\n12 × 5 = 60\\n12 × 6 = 72\\n12 × 7 = 84\\n12 × 8 = 96\\n12 × 9 = 108\\n12 × 10 = 120", OfflineAssistant.handle("table 12"))
+    }
+
+    @Test
+    fun newNumberCommandsRejectInvalidAndUnsafeInputs() {
+        assertTrue((OfflineAssistant.handle("sqrt -1") ?: "").contains("non-negative"))
+        assertTrue((OfflineAssistant.handle("reciprocal 0") ?: "").contains("non-zero"))
+        assertTrue((OfflineAssistant.handle("factors 0") ?: "").startsWith("Enter a positive"))
+        assertTrue((OfflineAssistant.handle("power 2 nope") ?: "").startsWith("Try: power"))
+        assertTrue((OfflineAssistant.handle("square 1e308") ?: "").contains("too large"))
+    }
+
+    @Test
     fun supportedUnitConversionWorksOffline() {
         assertEquals("5 KM = 3.1069 MI", OfflineAssistant.handle("convert 5 km to miles"))
         assertEquals("250 CM = 2.5 M", OfflineAssistant.handle("convert 250 cm to m"))
