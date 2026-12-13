@@ -217,7 +217,6 @@ fun JarvisHome(
                     Spacer(Modifier.height(7.dp))
                     Text(reply, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
                     Spacer(Modifier.height(12.dp))
-                    Spacer(Modifier.height(12.dp))
                     Spacer(Modifier.weight(1f))
                 } else {
                     val chatListState = rememberLazyListState()
