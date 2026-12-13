@@ -1,14 +1,21 @@
-# JARVIS 0.6.0
+# JARVIS 0.6.1
 
-## Conversation productivity
-- Added in-chat search to find words and phrases across the locally saved conversation.
-- Added conversation export through Android's native share sheet as plain text.
-- Export includes speaker labels and available source links; the export is capped to a safe text size.
-- Search can be opened and dismissed without changing or deleting saved history.
+## Voice conversation fixes
+- Added immediate tap-to-interrupt from the top voice reactor and the STOP control.
+- Interruption stops TTS and resumes the explicitly enabled background recognition session.
+- Background voice broadcasts speaking state so the reactor visibly reflects speech and becomes an interrupt control.
+- Automatic spoken replies are limited to two sentences and 260 characters; the complete response remains in chat.
+- SAY remains an explicit full-answer read-out.
+- Unknown requests now receive one short, language-aware clarification instead of a long capability paragraph.
+- AI connection and offline-library misses use concise status messages.
+- Added unit tests for concise speech and English, Hindi and Hinglish fallback replies.
 
 ## Release metadata
-- Android versionName: 0.6.0
-- Android versionCode: 18
+- Android versionName: 0.6.1
+- Android versionCode: 19
+
+## Scope note
+- Interruption is touch-controlled. The microphone intentionally pauses during TTS to avoid the recognizer hearing JARVIS's own speaker output; hands-free voice barge-in is not claimed.
 
 ## Existing capabilities retained
 - Hindi, English and Hinglish modes; text and voice chat.
