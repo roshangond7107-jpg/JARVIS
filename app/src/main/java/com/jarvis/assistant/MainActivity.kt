@@ -57,6 +57,9 @@ class MainActivity : ComponentActivity() {
                     backgroundListening.value = active; listening.value = active
                     if (!active) voiceConversationActive.value = false
                 }
+                BackgroundVoiceService.ACTION_SPEECH_STATE -> {
+                    speaking.value = intent.getBooleanExtra(BackgroundVoiceService.EXTRA_SPEAKING, false)
+                }
             }
         }
     }
@@ -124,6 +127,7 @@ class MainActivity : ComponentActivity() {
         val voiceFilter = IntentFilter().apply {
             addAction(BackgroundVoiceService.ACTION_RESPONSE)
             addAction(BackgroundVoiceService.ACTION_STATE)
+            addAction(BackgroundVoiceService.ACTION_SPEECH_STATE)
         }
         ContextCompat.registerReceiver(this, voiceReceiver, voiceFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         voiceReceiverRegistered = true
@@ -158,7 +162,7 @@ class MainActivity : ComponentActivity() {
                 pendingSpeech?.let { queued ->
                     pendingSpeech = null
                     // The queued speech was explicitly requested or auto-enabled.
-                    speakText(queued)
+                    speakText(queued, concise = false)
                 }
             }
         }
@@ -482,7 +486,7 @@ class MainActivity : ComponentActivity() {
 
         if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
             if (!OfflineConversationEngine.isStudyRequest(cleanMessage)) {
-                finishLocalCommand("I can handle basic conversation and offline tools, but a full natural-language model is not installed on this device. I will not turn an everyday message into a NEET topic. For open-ended natural conversation, connect an AI service in Settings; for study help, ask a clear topic or question.")
+                finishLocalCommand(VoiceReplyPolicy.notUnderstood(languageMode.value))
                 brainStatus.value = "OFFLINE · BASIC MODE"
                 return
             }
@@ -497,7 +501,7 @@ class MainActivity : ComponentActivity() {
                         "${if (hit.classLevel == 0) "[${hit.subject} · ${hit.chapter}]" else "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]"}\n" + hit.text.take(720)
                     } + "\n\nThis is retrieved study material, not a generated full explanation. Ask a more specific question to narrow the result."
                     !offlineLearningReady.value -> "The offline NEET library is still being prepared. Please try again shortly."
-                    else -> "I couldn't find this topic in the material currently stored offline. This pack currently contains four Class 11 Physics chapters; Biology and the remaining syllabus still need to be added."
+                    else -> "I couldn't find that in the offline study library."
                 }
                 runOnUiThread {
                     sending.value = false
@@ -530,7 +534,7 @@ class MainActivity : ComponentActivity() {
                 sending.value = false
                 val response = result.getOrElse { error ->
                     if (!OfflineConversationEngine.isStudyRequest(cleanMessage)) {
-                        val reply = "I could not reach the connected AI service. Your message was ordinary conversation, so I will not search the NEET library for it. Check the AI connection in Settings and try again."
+                        val reply = "AI connection failed. Please try again."
                         brainStatus.value = "AI SERVICE UNAVAILABLE"
                         assistantReply.value = reply
                         if (pendingReplyIndex in conversation.indices) conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = reply)
@@ -618,14 +622,21 @@ class MainActivity : ComponentActivity() {
             }
     }
     private fun speakReply() {
-        speakText(assistantReply.value)
+        // SAY is an explicit request to read the complete answer; automatic replies stay concise.
+        speakText(assistantReply.value, concise = false)
     }
 
     private fun stopSpeaking() {
         pendingSpeech = null
         textToSpeech?.stop()
         speaking.value = false
-        resumeVoiceConversationIfActive()
+        if (backgroundListening.value) {
+            startService(Intent(this, BackgroundVoiceService::class.java)
+                .setAction(BackgroundVoiceService.ACTION_INTERRUPT)
+                .putExtra(BackgroundVoiceService.EXTRA_LANGUAGE, languageMode.value))
+        } else {
+            resumeVoiceConversationIfActive()
+        }
     }
 
     private fun startResearch() {
@@ -644,17 +655,19 @@ class MainActivity : ComponentActivity() {
         sendMessage(researchRequest)
     }
 
-    private fun speakText(text: String) {
+    private fun speakText(text: String, concise: Boolean = true) {
         if (voiceConversationActive.value) pauseVoiceConversationListening()
+        val spokenText = if (concise) VoiceReplyPolicy.conciseForSpeech(text) else text
+        if (spokenText.isBlank()) return
         val engine = textToSpeech
         if (ttsReady && engine != null) {
             val speechLocale = when {
                 languageMode.value == "HINDI" -> Locale.forLanguageTag("hi-IN")
                 languageMode.value == "ENGLISH" -> Locale.forLanguageTag("en-IN")
-                languageMode.value == "HINGLISH" && text.any { it.code in 0x0900..0x097F } ->
+                languageMode.value == "HINGLISH" && spokenText.any { it.code in 0x0900..0x097F } ->
                     Locale.forLanguageTag("hi-IN")
                 languageMode.value == "HINGLISH" -> Locale.forLanguageTag("en-IN")
-                languageMode.value == "AUTO" && text.any { it.code in 0x0900..0x097F } ->
+                languageMode.value == "AUTO" && spokenText.any { it.code in 0x0900..0x097F } ->
                     Locale.forLanguageTag("hi-IN")
                 else -> Locale.getDefault()
             }
@@ -663,9 +676,9 @@ class MainActivity : ComponentActivity() {
                 engine.setLanguage(Locale.getDefault())
             }
             speaking.value = true
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
+            engine.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, "jarvis-current-reply")
         } else {
-            pendingSpeech = text
+            pendingSpeech = spokenText
         }
     }
 
