@@ -11,7 +11,7 @@ import org.json.JSONArray
  * Re-learning the same source replaces its previous index instead of duplicating it.
  */
 class OfflineKnowledgeStore(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, "jarvis_neet_knowledge.db", null, 1) {
+    SQLiteOpenHelper(context.applicationContext, "jarvis_neet_knowledge.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
@@ -45,6 +45,10 @@ class OfflineKnowledgeStore(context: Context) :
                 source_id TEXT NOT NULL,
                 prompt TEXT NOT NULL,
                 answer TEXT NOT NULL,
+                review_count INTEGER NOT NULL DEFAULT 0,
+                correct_count INTEGER NOT NULL DEFAULT 0,
+                last_reviewed INTEGER NOT NULL DEFAULT 0,
+                due_at INTEGER NOT NULL DEFAULT 0,
                 FOREIGN KEY(source_id) REFERENCES sources(source_id) ON DELETE CASCADE
             )
         """.trimIndent())
@@ -52,7 +56,12 @@ class OfflineKnowledgeStore(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Schema changes must be additive and explicitly versioned in future releases.
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE cards ADD COLUMN review_count INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE cards ADD COLUMN correct_count INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE cards ADD COLUMN last_reviewed INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE cards ADD COLUMN due_at INTEGER NOT NULL DEFAULT 0")
+        }
     }
 
     fun save(result: OfflineLearningEngine.LearningResult) {
@@ -139,25 +148,46 @@ class OfflineKnowledgeStore(context: Context) :
     }
 
     data class StoredCard(
+        val sourceId: String,
         val prompt: String,
         val answer: String,
         val subject: String,
-        val chapter: String
+        val chapter: String,
+        val reviewCount: Int = 0
     )
 
     fun randomCard(subjectQuery: String? = null): StoredCard? {
         val normalized = subjectQuery?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotBlank() }
-        val selection = if (normalized == null) null else "LOWER(s.subject) LIKE ?"
-        val args = if (normalized == null) null else arrayOf("%$normalized%")
+        val selection = if (normalized == null) "" else "WHERE LOWER(s.subject) LIKE ? "
+        val args = if (normalized == null) arrayOf(System.currentTimeMillis().toString())
+            else arrayOf("%$normalized%", System.currentTimeMillis().toString())
         return readableDatabase.rawQuery(
-            "SELECT c.prompt, c.answer, s.subject, s.chapter " +
+            "SELECT c.source_id, c.prompt, c.answer, s.subject, s.chapter, c.review_count " +
                 "FROM cards c INNER JOIN sources s ON s.source_id = c.source_id " +
-                (if (selection == null) "" else "WHERE $selection ") +
-                "ORDER BY RANDOM() LIMIT 1",
+                selection +
+                "ORDER BY CASE WHEN c.due_at <= ? THEN 0 ELSE 1 END, c.due_at ASC, " +
+                "c.review_count ASC, RANDOM() LIMIT 1",
             args
         ).use { cursor ->
             if (!cursor.moveToFirst()) null
-            else StoredCard(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3))
+            else StoredCard(cursor.getString(0), cursor.getString(1), cursor.getString(2),
+                cursor.getString(3), cursor.getString(4), cursor.getInt(5))
+        }
+    }
+
+    fun recordCardReview(card: StoredCard, recalled: Boolean, nowMillis: Long = System.currentTimeMillis()) {
+        val dueAt = StudyReviewPolicy.nextDueAt(nowMillis, card.reviewCount, recalled)
+        val values = ContentValues().apply {
+            put("review_count", card.reviewCount + 1)
+            put("last_reviewed", nowMillis)
+            put("due_at", dueAt)
+        }
+        val db = writableDatabase
+        db.update("cards", values, "source_id = ? AND prompt = ? AND answer = ?",
+            arrayOf(card.sourceId, card.prompt, card.answer))
+        if (recalled) {
+            db.execSQL("UPDATE cards SET correct_count = correct_count + 1 WHERE source_id = ? AND prompt = ? AND answer = ?",
+                arrayOf(card.sourceId, card.prompt, card.answer))
         }
     }
 
