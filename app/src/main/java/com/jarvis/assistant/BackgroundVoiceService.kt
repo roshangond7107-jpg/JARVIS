@@ -13,40 +13,63 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.core.app.NotificationCompat
 import java.util.Locale
 
 /**
- * Explicit, user-started microphone foreground service. Android's speech provider
- * performs recognition; this service does not save or upload raw audio.
+ * Explicit, user-started microphone foreground service.
+ *
+ * Voice commands are handled here rather than being delegated to MainActivity, so
+ * basic offline commands, short conversational replies, encrypted history and TTS
+ * continue when the activity is not visible. Android controls speech-provider audio
+ * cues and may still play a cue when a new recognition session starts.
  */
 class BackgroundVoiceService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var active = false
     private var paused = false
+    private var processing = false
     private var language = "AUTO"
     private var usingOnDeviceRecognizer = false
+    private var textToSpeech: TextToSpeech? = null
+    private var ttsReady = false
+    private var pendingReply: String? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        textToSpeech = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+                    override fun onDone(utteranceId: String?) { handler.post { finishReplyAndResume() } }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { handler.post { finishReplyAndResume() } }
+                })
+                pendingReply?.let { pendingReply = null; speakReply(it) }
+            }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
+            ACTION_QUERY_STATUS -> publishState(active)
             ACTION_STOP -> {
                 stopVoiceService()
                 return START_NOT_STICKY
             }
-            ACTION_PAUSE -> {
-                pauseRecognition()
-                return START_NOT_STICKY
-            }
+            ACTION_PAUSE -> pauseRecognition()
             ACTION_RESUME -> {
                 language = intent.getStringExtra(EXTRA_LANGUAGE) ?: language
-                if (active) { paused = false; beginRecognition() }
-                return START_NOT_STICKY
+                if (active) { paused = false; processing = false; beginRecognition() }
             }
             ACTION_START -> {
-                language = intent.getStringExtra(EXTRA_LANGUAGE) ?: "AUTO"
+                language = intent.getStringExtra(EXTRA_LANGUAGE) ?: language
                 paused = false
                 if (!SpeechRecognizer.isRecognitionAvailable(this)) {
                     publishState(false)
@@ -60,46 +83,38 @@ class BackgroundVoiceService : Service() {
                 beginRecognition()
             }
         }
-        return START_NOT_STICKY
+        // A user-started foreground session may be recreated by Android after process
+        // pressure. Microphone restart is still subject to Android's current restrictions.
+        return if (active) START_STICKY else START_NOT_STICKY
     }
 
     private fun beginRecognition() {
-        if (!active || paused) return
+        if (!active || paused || processing) return
         runCatching {
-            // Reuse one recognizer instance across listening cycles. Recreating it after
-            // every phrase can make some Android speech providers replay their startup chime.
             if (recognizer == null) {
                 usingOnDeviceRecognizer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
                 recognizer = if (usingOnDeviceRecognizer) {
                     SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-                } else {
-                    SpeechRecognizer.createSpeechRecognizer(this)
-                }.apply {
-                    setRecognitionListener(object : RecognitionListener {
+                } else SpeechRecognizer.createSpeechRecognizer(this)
+                recognizer?.setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
                     override fun onBeginningOfSpeech() = Unit
                     override fun onRmsChanged(rmsdB: Float) = Unit
                     override fun onBufferReceived(buffer: ByteArray?) = Unit
                     override fun onEndOfSpeech() = Unit
                     override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
+                    override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
 
                     override fun onResults(results: android.os.Bundle?) {
                         val phrase = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                             ?.firstOrNull()?.trim().orEmpty()
-                        if (phrase.isNotBlank() && active) {
-                            pauseRecognition()
-                            sendBroadcast(Intent(ACTION_PHRASE).setPackage(packageName)
-                                .putExtra(EXTRA_PHRASE, phrase))
-                        } else scheduleRestart(350)
+                        if (phrase.isNotBlank() && active) handleRecognizedPhrase(phrase)
+                        else scheduleRestart(350)
                     }
-
-                    override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
 
                     override fun onError(error: Int) {
                         if (!active || paused) return
-                        // If the on-device provider cannot handle this language, fall back
-                        // once to Android's configured recognizer instead of looping forever.
                         if (usingOnDeviceRecognizer &&
                             (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
                              error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
@@ -112,77 +127,185 @@ class BackgroundVoiceService : Service() {
                             scheduleRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1200 else 900)
                         }
                     }
-                    })
-                }
+                })
             }
             val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                when (language) {
-                    "HINDI", "HINGLISH" -> putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
-                    "ENGLISH" -> putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
-                    else -> putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
-                }
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag())
             }
             recognizer?.startListening(request)
-        }.onFailure {
-            scheduleRestart(1500)
+        }.onFailure { scheduleRestart(1500) }
+    }
+
+    private fun handleRecognizedPhrase(phrase: String) {
+        processing = true
+        paused = true
+        handler.removeCallbacksAndMessages(null)
+        runCatching { recognizer?.cancel() }
+        val clean = phrase.trim().take(8_000)
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        val spoken = clean.lowercase(Locale.ROOT).removePrefix("jarvis").trim().trimStart(',', ':')
+        val recent = runCatching { LocalConversationStore.load(this) }.getOrDefault(emptyList())
+        val quickNotes = runCatching { LocalConversationStore.loadQuickNotes(this).toMutableList() }
+            .getOrDefault(mutableListOf())
+
+        val reply = when {
+            spoken in setOf("stop listening", "turn off listening", "सुनना बंद करो") -> {
+                val response = "Background listening stopped."
+                saveTurn(clean, response, recent)
+                broadcastReply(clean, response)
+                stopVoiceService()
+                return
+            }
+            spoken in setOf("stop speaking", "stop talking", "चुप हो जाओ", "बोलना बंद करो") -> {
+                textToSpeech?.stop()
+                "Okay. Voice output stopped."
+            }
+            spoken in setOf("switch to hindi", "hindi mode", "हिंदी में बोलो", "हिंदी में बात करो") -> {
+                language = "HINDI"; prefs.edit().putString("language_mode_v1", language).apply()
+                "हिंदी मोड चालू है।"
+            }
+            spoken in setOf("switch to english", "english mode", "speak english") -> {
+                language = "ENGLISH"; prefs.edit().putString("language_mode_v1", language).apply()
+                "English mode is on."
+            }
+            spoken in setOf("switch to hinglish", "hinglish mode") -> {
+                language = "HINGLISH"; prefs.edit().putString("language_mode_v1", language).apply()
+                "Hinglish mode is on."
+            }
+            spoken.startsWith("take a note ") || spoken.startsWith("note ") ||
+                spoken.startsWith("याद रखना ") || spoken.startsWith("नोट ") -> {
+                val note = when {
+                    spoken.startsWith("take a note ") -> spoken.removePrefix("take a note ")
+                    spoken.startsWith("note ") -> spoken.removePrefix("note ")
+                    spoken.startsWith("याद रखना ") -> spoken.removePrefix("याद रखना ")
+                    else -> spoken.removePrefix("नोट ")
+                }.trim()
+                if (note.isNotBlank() && note.length <= 500 && quickNotes.size < 50) {
+                    quickNotes.add(0, note)
+                    runCatching { LocalConversationStore.saveQuickNotes(this, quickNotes) }
+                        .fold({ "Saved locally in Quick Notes." }, { "I couldn't securely save that note." })
+                } else "I couldn't save that note. Keep it under 500 characters."
+            }
+            spoken in setOf("show notes", "list notes", "my notes", "मेरे नोट्स दिखाओ", "नोट्स दिखाओ") ->
+                if (quickNotes.isEmpty()) "You don't have any saved quick notes yet."
+                else "Your saved notes: " + quickNotes.take(10).mapIndexed { index, note -> "${index + 1}. $note" }.joinToString(". ")
+            spoken.startsWith("delete note ") -> {
+                val index = spoken.substringAfter("delete note ").trim().toIntOrNull()
+                if (index == null || index !in 1..quickNotes.size) "Choose a valid note number."
+                else {
+                    quickNotes.removeAt(index - 1)
+                    runCatching { LocalConversationStore.saveQuickNotes(this, quickNotes) }
+                        .fold({ "Deleted note $index." }, { "I couldn't update saved notes securely." })
+                }
+            }
+            else -> OfflineAssistant.handle(clean)
+                ?: OfflineConversationEngine.respond(clean, language, recent)
+                ?: "I heard: $clean. My background mode currently supports offline tools and basic conversation. Open JARVIS for study-library search or connected AI."
         }
+        saveTurn(clean, reply, recent)
+        broadcastReply(clean, reply)
+        speakReply(reply)
+    }
+
+    private fun saveTurn(input: String, reply: String, recent: List<ChatMessage>) {
+        runCatching {
+            LocalConversationStore.save(this, (recent + listOf(
+                ChatMessage(fromUser = true, text = input),
+                ChatMessage(fromUser = false, text = reply)
+            )).takeLast(100))
+        }
+    }
+
+    private fun broadcastReply(input: String, reply: String) {
+        sendBroadcast(Intent(ACTION_RESPONSE).setPackage(packageName)
+            .putExtra(EXTRA_PHRASE, input).putExtra(EXTRA_REPLY, reply))
+    }
+
+    private fun speakReply(reply: String) {
+        if (!ttsReady || textToSpeech == null) {
+            pendingReply = reply
+            // Do not stall recognition indefinitely if the TTS engine is unavailable.
+            handler.postDelayed({ if (pendingReply == reply) finishReplyAndResume() }, 2500)
+            return
+        }
+        val locale = when (language) {
+            "HINDI" -> Locale.forLanguageTag("hi-IN")
+            "ENGLISH" -> Locale.forLanguageTag("en-IN")
+            "HINGLISH" -> if (reply.any { it.code in 0x0900..0x097F }) Locale.forLanguageTag("hi-IN") else Locale.forLanguageTag("en-IN")
+            else -> if (reply.any { it.code in 0x0900..0x097F }) Locale.forLanguageTag("hi-IN") else Locale.getDefault()
+        }
+        val availability = textToSpeech?.setLanguage(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
+        if (availability < TextToSpeech.LANG_AVAILABLE) textToSpeech?.setLanguage(Locale.getDefault())
+        textToSpeech?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
+        handler.postDelayed({ if (processing) finishReplyAndResume() }, 20_000)
+    }
+
+    private fun finishReplyAndResume() {
+        if (!active || !processing) return
+        handler.removeCallbacksAndMessages(null)
+        pendingReply = null
+        processing = false
+        paused = false
+        beginRecognition()
+    }
+
+    private fun languageTag(): String = when (language) {
+        "HINDI", "HINGLISH" -> "hi-IN"
+        "ENGLISH" -> "en-IN"
+        else -> Locale.getDefault().toLanguageTag()
     }
 
     private fun scheduleRestart(delay: Long) {
         handler.removeCallbacksAndMessages(null)
-        if (active && !paused) handler.postDelayed({ beginRecognition() }, delay)
+        if (active && !paused && !processing) handler.postDelayed({ beginRecognition() }, delay)
     }
 
     private fun pauseRecognition() {
         paused = true
         handler.removeCallbacksAndMessages(null)
-        // Cancel the current capture but keep the recognizer instance alive.
-        // It is reused after JARVIS finishes speaking, reducing provider reinitialization.
         runCatching { recognizer?.cancel() }
     }
 
     private fun buildNotification(): Notification {
         val stopIntent = Intent(this, BackgroundVoiceService::class.java).setAction(ACTION_STOP)
-        val stopPending = PendingIntent.getService(
-            this, 20, stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val openPending = PendingIntent.getActivity(
-            this, 21, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val stopPending = PendingIntent.getService(this, 20, stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val openPending = PendingIntent.getActivity(this, 21, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("JARVIS is listening")
-            .setContentText("Microphone active · Tap Stop to turn it off")
+            .setContentTitle("JARVIS background voice is on")
+            .setContentText("Microphone active · Offline commands and replies · Tap Stop to turn it off")
             .setContentIntent(openPending)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .addAction(android.R.drawable.ic_media_pause, "Stop listening", stopPending)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop listening", stopPending)
             .build()
     }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "JARVIS voice", NotificationManager.IMPORTANCE_LOW)
             )
         }
     }
 
     private fun publishState(isActive: Boolean) {
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(BACKGROUND_ACTIVE_KEY, isActive).apply()
         sendBroadcast(Intent(ACTION_STATE).setPackage(packageName).putExtra(EXTRA_ACTIVE, isActive))
     }
 
     private fun stopVoiceService() {
         active = false
         paused = true
+        processing = false
         handler.removeCallbacksAndMessages(null)
+        runCatching { textToSpeech?.stop() }
         runCatching { recognizer?.stopListening() }
         recognizer?.destroy()
         recognizer = null
@@ -192,12 +315,21 @@ class BackgroundVoiceService : Service() {
         stopSelf()
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // Keep the explicitly enabled foreground session alive when the app is swiped
+        // from Recents. Android/OEM battery policy can still terminate foreground work.
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         active = false
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         recognizer = null
-        usingOnDeviceRecognizer = false
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
+        ttsReady = false
         super.onDestroy()
     }
 
@@ -207,11 +339,17 @@ class BackgroundVoiceService : Service() {
         const val ACTION_PAUSE = "com.jarvis.assistant.voice.PAUSE"
         const val ACTION_RESUME = "com.jarvis.assistant.voice.RESUME"
         const val ACTION_PHRASE = "com.jarvis.assistant.voice.PHRASE"
+        const val ACTION_RESPONSE = "com.jarvis.assistant.voice.RESPONSE"
         const val ACTION_STATE = "com.jarvis.assistant.voice.STATE"
+        const val ACTION_QUERY_STATUS = "com.jarvis.assistant.voice.QUERY_STATUS"
         const val EXTRA_LANGUAGE = "language"
         const val EXTRA_PHRASE = "phrase"
+        const val EXTRA_REPLY = "reply"
         const val EXTRA_ACTIVE = "active"
+        private const val PREFS = "jarvis_local"
+        private const val BACKGROUND_ACTIVE_KEY = "background_voice_active_v1"
         private const val CHANNEL_ID = "jarvis_background_voice"
         private const val NOTIFICATION_ID = 7401
+        private const val UTTERANCE_ID = "jarvis-background-reply"
     }
 }
