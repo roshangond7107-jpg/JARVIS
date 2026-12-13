@@ -58,7 +58,13 @@ class BackgroundVoiceService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_QUERY_STATUS -> publishState(active)
+            ACTION_QUERY_STATUS -> {
+                publishState(active)
+                if (!active) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+            }
             ACTION_STOP -> {
                 stopVoiceService()
                 return START_NOT_STICKY
@@ -322,6 +328,7 @@ class BackgroundVoiceService : Service() {
     }
 
     override fun onDestroy() {
+        if (active) publishState(false)
         active = false
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
