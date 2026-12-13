@@ -48,6 +48,11 @@ object LocalConversationStore {
             array.put(JSONObject().apply {
                 put("fromUser", message.fromUser)
                 put("text", message.text.take(8_000))
+                put("sources", JSONArray().apply {
+                    message.sources.take(12).forEach { source ->
+                        put(JSONObject().put("title", source.title.take(200)).put("url", source.url.take(2_000)))
+                    }
+                })
             })
         }
         val encrypted = encrypt(array.toString())
@@ -117,7 +122,24 @@ object LocalConversationStore {
             val item = array.optJSONObject(index) ?: return@mapNotNull null
             val text = item.optString("text").take(8_000)
             if (text.isBlank() || text == "JARVIS is thinking…") null
-            else ChatMessage(item.optBoolean("fromUser"), text)
+            else {
+                val sourcesJson = item.optJSONArray("sources")
+                val sources = buildList {
+                    if (sourcesJson != null) {
+                        for (sourceIndex in 0 until minOf(sourcesJson.length(), 12)) {
+                            val source = sourcesJson.optJSONObject(sourceIndex) ?: continue
+                            val title = source.optString("title").trim().take(200)
+                            val url = source.optString("url").trim().take(2_000)
+                            val parsed = runCatching { java.net.URI(url) }.getOrNull()
+                            if (title.isNotBlank() && parsed?.scheme.equals("https", true) &&
+                                !parsed?.host.isNullOrBlank() && parsed?.userInfo == null) {
+                                add(ChatSource(title, parsed.toASCIIString()))
+                            }
+                        }
+                    }
+                }
+                ChatMessage(item.optBoolean("fromUser"), text, sources)
+            }
         }
     }
 
