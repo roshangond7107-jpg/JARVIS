@@ -8,6 +8,8 @@ class OfflineAssistantTest {
     fun naturalLanguageCalculationWorksOffline() {
         assertEquals("Result: 50", OfflineAssistant.handle("calculate 450 divided by 9"))
         assertEquals("Result: 15", OfflineAssistant.handle("what is 12 plus 3"))
+        assertEquals(null, OfflineAssistant.handle("what is photosynthesis"))
+        assertEquals(null, OfflineAssistant.handle("what is your plan for today"))
     }
 
     @Test
