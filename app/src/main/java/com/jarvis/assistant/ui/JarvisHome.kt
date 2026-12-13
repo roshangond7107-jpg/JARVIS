@@ -124,6 +124,8 @@ fun JarvisHome(
     onToggleWebSearch: () -> Unit,
     autoSpeakEnabled: Boolean,
     onToggleAutoSpeak: () -> Unit,
+    classicJarvisVoice: Boolean,
+    onToggleClassicJarvisVoice: () -> Unit,
     keepScreenAwake: Boolean,
     onToggleKeepScreenAwake: () -> Unit,
     reducedMotion: Boolean,
@@ -419,6 +421,13 @@ fun JarvisHome(
                                     modifier = Modifier.fillMaxWidth().padding(11.dp),
                                     color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
+                            Surface(onClick = onToggleClassicJarvisVoice, shape = RoundedCornerShape(10.dp),
+                                color = if (classicJarvisVoice) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                Text(if (classicJarvisVoice) "CLASSIC JARVIS VOICE · ON" else "CLASSIC JARVIS VOICE · OFF",
+                                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                                    color = if (classicJarvisVoice) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("British English voice, measured pace and a deeper tone. Uses an installed Android voice; Hindi speech stays Hindi.", color = Muted, fontSize = 10.sp)
                             Surface(onClick = onToggleKeepScreenAwake, shape = RoundedCornerShape(10.dp),
                                 color = if (keepScreenAwake) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                                 Text(if (keepScreenAwake) "KEEP SCREEN AWAKE · ON" else "KEEP SCREEN AWAKE · OFF",
