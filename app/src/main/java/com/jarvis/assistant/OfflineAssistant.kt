@@ -347,7 +347,7 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
     private fun multiplicationTable(raw: String): String {
         val value = raw.toLongOrNull() ?: return "Try: table 12"
         if (value !in -1_000_000L..1_000_000L) return "Choose a whole number between -1,000,000 and 1,000,000."
-        return (1..10).joinToString("\\n") { "$value × $it = ${value * it}" }
+        return (1..10).joinToString("\n") { "$value × $it = ${value * it}" }
     }
 
     private fun factors(raw: String): String {
