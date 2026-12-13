@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
@@ -166,7 +167,7 @@ fun JarvisHome(
                 // A quiet, full-screen reactor sits behind every interactive layer.
                 BackgroundReactor(active = listening || sending || speaking)
                 Column(
-                modifier = Modifier.fillMaxSize().padding(horizontal = if (compactLayout) 16.dp else 24.dp, vertical = if (compactLayout) 12.dp else 22.dp),
+                modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = if (compactLayout) 16.dp else 24.dp, vertical = if (compactLayout) 12.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
