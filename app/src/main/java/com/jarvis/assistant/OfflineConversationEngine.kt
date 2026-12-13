@@ -156,15 +156,25 @@ object OfflineConversationEngine {
     fun isStudyRequest(input: String): Boolean {
         val q = normalize(input)
         if (q.isBlank()) return false
-        val terms = listOf(
+
+        // Strong domain markers are safe routing signals even when the user phrases
+        // the request naturally (for example, "tell me about thermodynamics").
+        val domainTerms = listOf(
             "neet", "ncert", "class 11", "class 12", "chapter", "thermodynamics",
-            "kinetic theory", "oscillation", "wave", "physics", "chemistry", "biology",
+            "kinetic theory", "oscillation", "physics", "chemistry", "biology",
             "botany", "zoology", "organic chemistry", "inorganic chemistry",
-            "formula", "equation", "numerical", "derive", "solve", "calculate",
-            "explain", "define", "प्रश्न", "समझाओ", "समझाइए", "परिभाषा", "सूत्र", "अध्याय", "भौतिकी",
-            "रसायन", "जीवविज्ञान", "हल करो"
+            "भौतिकी", "रसायन", "जीवविज्ञान", "अध्याय"
         )
-        return terms.any { term -> q.contains(term) }
+        if (domainTerms.any(q::contains)) return true
+
+        // These study artefacts are specific enough to indicate an academic task.
+        // Generic verbs such as "explain", "solve", and "calculate" are deliberately
+        // excluded: they also occur in ordinary conversation and everyday requests.
+        val studyArtefacts = listOf(
+            "formula", "equation", "numerical", "derive", "प्रश्न",
+            "परिभाषा", "सूत्र", "हल करो"
+        )
+        return studyArtefacts.any(q::contains)
     }
 
     private fun normalize(value: String): String = value.lowercase(Locale.ROOT)
