@@ -552,7 +552,7 @@ class MainActivity : ComponentActivity() {
                                 } +
                                 "\n\nRetrieved from the on-device study pack. This is not a generated full explanation."
                         } else {
-                            "I couldn't reach the AI service. ${error.message ?: "Please try again."}\n\nNo matching answer was found in the offline NEET pack."
+                            "AI connection failed; no match was found in the offline study library."
                         }
                         runOnUiThread {
                             assistantReply.value = reply
@@ -656,9 +656,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun speakText(text: String, concise: Boolean = true) {
-        if (voiceConversationActive.value) pauseVoiceConversationListening()
         val spokenText = if (concise) VoiceReplyPolicy.conciseForSpeech(text) else text
         if (spokenText.isBlank()) return
+        if (voiceConversationActive.value) pauseVoiceConversationListening()
         val engine = textToSpeech
         if (ttsReady && engine != null) {
             val speechLocale = when {
