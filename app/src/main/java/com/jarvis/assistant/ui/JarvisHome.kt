@@ -415,10 +415,18 @@ fun JarvisHome(
                             Text("The microphone pauses while JARVIS speaks. Android displays a persistent microphone notification during background voice.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                             Text("SYSTEM", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
                             Text("STATUS · $brainStatus", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { backendUrlDraft = backendUrl; backendTokenDraft = ""; showBackendDialog = true }) {
+                            TextButton(onClick = {
+                                backendUrlDraft = backendUrl
+                                backendTokenDraft = ""
+                                showControls = false
+                                showBackendDialog = true
+                            }) {
                                 Text("BACKEND CONNECTION", color = Cyan)
                             }
-                            TextButton(onClick = { showPrivacyDialog = true }) { Text("PRIVACY", color = Muted) }
+                            TextButton(onClick = {
+                                showControls = false
+                                showPrivacyDialog = true
+                            }) { Text("PRIVACY", color = Muted) }
                             if (messages.isNotEmpty() && !sending) {
                                 TextButton(onClick = { showControls = false; showClearDialog = true }) { Text("CLEAR CONVERSATION", color = Muted) }
                             }
