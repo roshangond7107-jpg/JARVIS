@@ -18,6 +18,7 @@ import kotlin.math.pow
 object OfflineAssistant {
     private val numberFormat = DecimalFormat("#,##0.####")
 
+    @Synchronized
     fun handle(input: String): String? {
         val command = input.trim()
         val lower = command.lowercase(Locale.ROOT)
@@ -83,12 +84,14 @@ object OfflineAssistant {
             lower.startsWith("percentage ") -> percent(command.substringAfter("percentage ").trim())
             lower.startsWith("square ") -> powerOf(command.substringAfter("square ").trim(), 2)
             lower.startsWith("cube ") -> powerOf(command.substringAfter("cube ").trim(), 3)
-            lower.startsWith("sqrt ") || lower.startsWith("square root ") -> squareRoot(command.substringAfter(' ').trim())
+            lower.startsWith("sqrt ") -> squareRoot(command.substringAfter("sqrt ").trim())
+            lower.startsWith("square root ") -> squareRoot(command.substringAfter("square root ").trim())
             lower.startsWith("power ") -> arbitraryPower(command.substringAfter("power ").trim())
             lower.startsWith("absolute ") || lower.startsWith("abs ") -> absolute(command.substringAfter(' ').trim())
             lower.startsWith("reciprocal ") -> reciprocal(command.substringAfter("reciprocal ").trim())
             lower.startsWith("even or odd ") -> evenOrOdd(command.substringAfter("even or odd ").trim())
-            lower.startsWith("table ") || lower.startsWith("multiplication table ") -> multiplicationTable(command.substringAfter(' ').trim())
+            lower.startsWith("table ") -> multiplicationTable(command.substringAfter("table ").trim())
+            lower.startsWith("multiplication table ") -> multiplicationTable(command.substringAfter("multiplication table ").trim())
             lower.startsWith("factors ") -> factors(command.substringAfter("factors ").trim())
             else -> null
         }
