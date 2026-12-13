@@ -179,6 +179,9 @@ fun JarvisHome(
                         Text("PERSONAL SYSTEM  /  " + appVersion, color = Muted, fontSize = 8.sp, letterSpacing = 1.4.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(onClick = { selectedDock = "SETTINGS"; showControls = true }, shape = CircleShape, color = Panel) {
+                            Text("⚙", modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), color = Muted, fontSize = 15.sp)
+                        }
                         if (messages.isNotEmpty() && !sending) {
                             Surface(onClick = { showClearDialog = true }, shape = CircleShape, color = Panel) {
                                 Text("×", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = Muted, fontSize = 17.sp)
@@ -221,73 +224,7 @@ fun JarvisHome(
                     onClick = onToggleVoiceConversation
                 )
                 Spacer(Modifier.height(5.dp))
-                Column(modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(220))) {
-                    Surface(
-                        onClick = { showControls = !showControls },
-                        shape = RoundedCornerShape(12.dp),
-                        color = Panel.copy(alpha = 0.78f)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "CONTROLS  ·  $languageMode  ·  $conversationMode",
-                                color = Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.7.sp
-                            )
-                            Text(if (showControls) "−" else "+", color = Cyan, fontSize = 16.sp)
-                        }
-                    }
-                    if (showControls) {
-                        Spacer(Modifier.height(8.dp))
-                        Text("LANGUAGE", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
-                                Surface(onClick = { onLanguageModeChange(option) }, shape = RoundedCornerShape(8.dp),
-                                    color = if (languageMode == option) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
-                                    Text(option, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
-                                        color = if (languageMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(7.dp))
-                        Text("RESPONSE STYLE", color = Muted, fontSize = 8.sp, letterSpacing = 1.sp)
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH").forEach { option ->
-                                Surface(onClick = { onConversationModeChange(option) }, shape = RoundedCornerShape(8.dp),
-                                    color = if (conversationMode == option) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
-                                    Text(option, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
-                                        color = if (conversationMode == option) Color(0xFFFFA0AF) else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(7.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Surface(onClick = onToggleWebSearch, shape = RoundedCornerShape(8.dp),
-                                color = if (webSearchEnabled) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
-                                Text(if (webSearchEnabled) "WEB SEARCH ON" else "WEB SEARCH OFF",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    color = if (webSearchEnabled) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                            Surface(onClick = onToggleAutoSpeak, shape = RoundedCornerShape(8.dp),
-                                color = if (autoSpeakEnabled) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
-                                Text(if (autoSpeakEnabled) "VOICE REPLY ON" else "VOICE REPLY OFF",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                    color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
-                            }
-                        }
-                        Spacer(Modifier.height(7.dp))
-                        Surface(onClick = onToggleBackgroundListening, shape = RoundedCornerShape(8.dp),
-                            color = if (backgroundListening) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
-                            Text(if (backgroundListening) "VOICE SESSION ON · STOP" else "START ONE-TO-ONE VOICE SESSION",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                color = if (backgroundListening) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                        Text("JARVIS pauses the microphone while speaking, then listens for your next turn. Android shows a persistent microphone notification.", color = Muted, fontSize = 9.sp)
-                    }
-                }
+                Spacer(Modifier.height(10.dp))
                 Spacer(Modifier.height(8.dp))
                 if (messages.isEmpty()) {
                     Spacer(Modifier.weight(1f))
@@ -298,12 +235,7 @@ fun JarvisHome(
                     Spacer(Modifier.height(7.dp))
                     Text(reply, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
                     Spacer(Modifier.height(12.dp))
-                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        QuickLaunchTile("NEET LIBRARY", "Study", Modifier.size(width = 108.dp, height = 50.dp)) { onNeetKnowledgeClick() }
-                        QuickLaunchTile("CALCULATOR", "Scientific", Modifier.size(width = 108.dp, height = 50.dp)) { showNeetCalculator = true }
-                        QuickLaunchTile("QUICK NOTES", "Saved ideas", Modifier.size(width = 108.dp, height = 50.dp)) { showNotes = true }
-                        QuickLaunchTile("RESEARCH", "Explore", Modifier.size(width = 108.dp, height = 50.dp)) { onResearchClick() }
-                    }
+                    Spacer(Modifier.height(12.dp))
                     Spacer(Modifier.weight(1f))
                 } else {
                     val chatListState = rememberLazyListState()
@@ -429,19 +361,72 @@ fun JarvisHome(
                     NavigationDockItem("MEMORY", "▤", selectedDock == "MEMORY", Modifier.weight(1f)) { selectedDock = "MEMORY"; showNotes = true }
                     NavigationDockItem("SETTINGS", "⚙", selectedDock == "SETTINGS", Modifier.weight(1f)) { selectedDock = "SETTINGS"; showControls = true }
                 }
-                Spacer(Modifier.height(5.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("J.A.R.V.I.S.  ·  v$appVersion", color = Color(0xFF56687C), fontSize = 10.sp, letterSpacing = 0.8.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("BACKEND", modifier = Modifier.clickable {
-                            backendUrlDraft = backendUrl
-                            backendTokenDraft = ""
-                            showBackendDialog = true
-                        }.padding(6.dp), color = if (backendTokenConfigured) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-                        Text("PRIVACY", modifier = Modifier.clickable { showPrivacyDialog = true }.padding(6.dp), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-                    }
+                Spacer(Modifier.height(4.dp))
                 }
-                }
+            }
+
+            if (showControls) {
+                AlertDialog(
+                    onDismissRequest = { showControls = false },
+                    title = { Text("SETTINGS") },
+                    text = {
+                        Column(
+                            modifier = Modifier.heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text("LANGUAGE", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("AUTO", "HINDI", "ENGLISH", "HINGLISH").forEach { option ->
+                                    Surface(onClick = { onLanguageModeChange(option) }, shape = RoundedCornerShape(8.dp),
+                                        color = if (languageMode == option) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                        Text(option, modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+                                            color = if (languageMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Text("RESPONSE STYLE", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                listOf("NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH").forEach { option ->
+                                    Surface(onClick = { onConversationModeChange(option) }, shape = RoundedCornerShape(8.dp),
+                                        color = if (conversationMode == option) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                        Text(option, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
+                                            color = if (conversationMode == option) Color(0xFFFFA0AF) else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Surface(onClick = onToggleWebSearch, shape = RoundedCornerShape(10.dp),
+                                color = if (webSearchEnabled) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                Text(if (webSearchEnabled) "WEB SEARCH · ON" else "WEB SEARCH · OFF",
+                                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                                    color = if (webSearchEnabled) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Surface(onClick = onToggleAutoSpeak, shape = RoundedCornerShape(10.dp),
+                                color = if (autoSpeakEnabled) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                Text(if (autoSpeakEnabled) "VOICE REPLY · ON" else "VOICE REPLY · OFF",
+                                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                                    color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Surface(onClick = onToggleBackgroundListening, shape = RoundedCornerShape(10.dp),
+                                color = if (backgroundListening) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                Text(if (backgroundListening) "BACKGROUND VOICE · STOP" else "BACKGROUND VOICE · START",
+                                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                                    color = if (backgroundListening) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("The microphone pauses while JARVIS speaks. Android displays a persistent microphone notification during background voice.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                            Text("SYSTEM", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
+                            Text("STATUS · $brainStatus", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            TextButton(onClick = { backendUrlDraft = backendUrl; backendTokenDraft = ""; showBackendDialog = true }) {
+                                Text("BACKEND CONNECTION", color = Cyan)
+                            }
+                            TextButton(onClick = { showPrivacyDialog = true }) { Text("PRIVACY", color = Muted) }
+                            if (messages.isNotEmpty() && !sending) {
+                                TextButton(onClick = { showControls = false; showClearDialog = true }) { Text("CLEAR CONVERSATION", color = Muted) }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showControls = false }) { Text("DONE", color = Cyan) } },
+                    containerColor = Panel, titleContentColor = Color(0xFFEAF4FA), textContentColor = Muted
+                )
             }
             if (showToolsDialog) {
                 AlertDialog(
