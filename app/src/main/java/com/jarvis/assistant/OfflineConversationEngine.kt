@@ -55,7 +55,7 @@ object OfflineConversationEngine {
                 reply("You're welcome. I'm here whenever you need help.",
                     "आपका स्वागत है। जब भी मदद चाहिए, बताइए।",
                     "You're welcome! Jab bhi help chahiye, bolo.")
-            q in setOf("what are you doing", "whats up", "what is up", "lets talk", "talk to me", "im bored", "i am bored", "feeling bored", "tell me something interesting", "kya chal raha hai", "बात करो", "क्या चल रहा है", "मैं बोर हो रहा हूं", "मुझे बोरियत हो रही है") ->
+            q in setOf("what are you doing", "whats up", "what is up", "lets talk", "talk to me", "im bored", "i am bored", "feeling bored", "tell me something interesting", "kya chal raha hai", "बात करो", "क्या चल रहा है", "मैं बोर हो रहा हूं", "मुझे बोरियत हो रही है") || q.startsWith("i am bored ") || q.startsWith("im bored ") ->
                 reply("I’m here and ready to chat. We can talk about something random, explore an idea, or work through whatever is on your mind. What’s been going on?",
                     "मैं यहीं हूँ और बात करने के लिए तैयार हूँ। किसी random topic पर बात कर सकते हैं, कोई idea explore कर सकते हैं या जो मन में है उस पर बात कर सकते हैं। क्या चल रहा है?",
                     "Main yahin hoon, chat karte hain. Koi random topic, interesting idea ya jo tumhare mind mein chal raha hai—kuch bhi. Kya scene hai?")
