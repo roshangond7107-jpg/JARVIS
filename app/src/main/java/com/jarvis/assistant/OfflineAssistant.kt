@@ -29,7 +29,7 @@ object OfflineAssistant {
             lower in setOf("date", "offline date", "what is the date", "today date", "आज की तारीख क्या है", "आज कौन सी तारीख है") -> {
                 "Today: " + LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM uuuu", Locale.ENGLISH))
             }
-            lower.startsWith("calc ") || lower.startsWith("calculate ") || lower.startsWith("गणना ") || lower.startsWith("what is ") -> {
+            lower.startsWith("calc ") || lower.startsWith("calculate ") || lower.startsWith("गणना ") || isInlineArithmeticQuestion(command) -> {
                 val expression = when {
                     lower.startsWith("what is ") -> command.substringAfter("what is ", "").trim()
                     else -> command.substringAfter(' ').trim()
@@ -106,6 +106,21 @@ object OfflineAssistant {
 • change percent 80 100 — percentage change from old value to new value
 
 These tools run on this phone. For open-ended questions, connect an AI backend."""
+
+
+    /**
+     * Keep "what is ..." conversational unless the remainder is clearly arithmetic.
+     * This prevents ordinary questions such as "what is photosynthesis" from being
+     * intercepted by the calculator before the conversation and knowledge engines.
+     */
+    private fun isInlineArithmeticQuestion(command: String): Boolean {
+        val lower = command.lowercase(Locale.ROOT)
+        if (!lower.startsWith("what is ")) return false
+        val expression = lower.substringAfter("what is ")
+            .replace(Regex("""\b(multiplied by|divided by|divide by|plus|minus|times|multiply|divide|add|subtract)\b"""), " ")
+        return expression.any(Char::isDigit) &&
+            expression.all { it.isDigit() || it.isWhitespace() || it in "+-*/^().," }
+    }
 
     private fun convert(raw: String): String {
         val match = Regex(
