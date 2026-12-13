@@ -80,6 +80,16 @@ object OfflineAssistant {
             lower.startsWith("simple interest ") -> simpleInterest(command.substringAfter("simple interest ", "").trim())
             lower.startsWith("compound interest ") -> compoundInterest(command.substringAfter("compound interest ", "").trim())
             lower.startsWith("change percent ") -> percentageChange(command.substringAfter("change percent ", "").trim())
+            lower.startsWith("percentage ") -> percent(command.substringAfter("percentage ").trim())
+            lower.startsWith("square ") -> powerOf(command.substringAfter("square ").trim(), 2)
+            lower.startsWith("cube ") -> powerOf(command.substringAfter("cube ").trim(), 3)
+            lower.startsWith("sqrt ") || lower.startsWith("square root ") -> squareRoot(command.substringAfter(' ').trim())
+            lower.startsWith("power ") -> arbitraryPower(command.substringAfter("power ").trim())
+            lower.startsWith("absolute ") || lower.startsWith("abs ") -> absolute(command.substringAfter(' ').trim())
+            lower.startsWith("reciprocal ") -> reciprocal(command.substringAfter("reciprocal ").trim())
+            lower.startsWith("even or odd ") -> evenOrOdd(command.substringAfter("even or odd ").trim())
+            lower.startsWith("table ") || lower.startsWith("multiplication table ") -> multiplicationTable(command.substringAfter(' ').trim())
+            lower.startsWith("factors ") -> factors(command.substringAfter("factors ").trim())
             else -> null
         }
     }
@@ -104,6 +114,9 @@ object OfflineAssistant {
 • weekday 2026-12-25 / days until 2026-12-25 / leap year 2028
 • percent 15 of 240 — percentage calculator\n• average 10 20 30 / prime 97 / factorial 5\n• gcd 24 18 / lcm 24 18 / discount 20 of 500 / tip 10 of 500\n• simple interest 1000 5 2 / compound interest 1000 5 2 — principal, annual rate %, years
 • change percent 80 100 — percentage change from old value to new value
+• square 12 / cube 5 / sqrt 81 / power 2 10 — number operations
+• absolute -25 / reciprocal 4 / even or odd 17
+• table 12 / factors 36 — multiplication table and positive factors
 
 These tools run on this phone. For open-ended questions, connect an AI backend."""
 
@@ -289,6 +302,64 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
             else -> "no change"
         }
         return "Percentage change: ${numberFormat.format(kotlin.math.abs(change))}% $direction"
+    }
+
+    private fun powerOf(raw: String, exponent: Int): String {
+        val value = raw.toDoubleOrNull() ?: return "Enter one number, for example: square 12"
+        if (!value.isFinite()) return "Enter a finite number."
+        val result = value.pow(exponent)
+        return if (result.isFinite()) "Result: ${numberFormat.format(result)}" else "That result is too large to calculate safely."
+    }
+
+    private fun squareRoot(raw: String): String {
+        val value = raw.toDoubleOrNull() ?: return "Try: sqrt 81"
+        if (!value.isFinite() || value < 0.0) return "Enter a non-negative finite number."
+        return "Square root: ${numberFormat.format(kotlin.math.sqrt(value))}"
+    }
+
+    private fun arbitraryPower(raw: String): String {
+        val values = raw.split(Regex("[,\\\\s|]+")).mapNotNull { it.toDoubleOrNull() }
+        if (values.size != 2 || values.any { !it.isFinite() }) return "Try: power 2 10 (base, exponent)"
+        val result = values[0].pow(values[1])
+        return if (result.isFinite()) "Result: ${numberFormat.format(result)}" else "That result is outside the supported numeric range."
+    }
+
+    private fun absolute(raw: String): String {
+        val value = raw.toDoubleOrNull() ?: return "Try: absolute -25"
+        if (!value.isFinite()) return "Enter a finite number."
+        return "Absolute value: ${numberFormat.format(kotlin.math.abs(value))}"
+    }
+
+    private fun reciprocal(raw: String): String {
+        val value = raw.toDoubleOrNull() ?: return "Try: reciprocal 4"
+        if (!value.isFinite() || value == 0.0) return "Enter a non-zero finite number."
+        return "Reciprocal: ${numberFormat.format(1.0 / value)}"
+    }
+
+    private fun evenOrOdd(raw: String): String {
+        val value = raw.toLongOrNull() ?: return "Try: even or odd 17"
+        return if (value % 2L == 0L) "$value is even." else "$value is odd."
+    }
+
+    private fun multiplicationTable(raw: String): String {
+        val value = raw.toLongOrNull() ?: return "Try: table 12"
+        if (value !in -1_000_000L..1_000_000L) return "Choose a whole number between -1,000,000 and 1,000,000."
+        return (1..10).joinToString("\\n") { "$value × $it = ${value * it}" }
+    }
+
+    private fun factors(raw: String): String {
+        val value = raw.toLongOrNull() ?: return "Try: factors 36"
+        if (value !in 1L..1_000_000_000L) return "Enter a positive integer from 1 to 1,000,000,000."
+        val result = mutableListOf<Long>()
+        var divisor = 1L
+        while (divisor * divisor <= value) {
+            if (value % divisor == 0L) {
+                result.add(divisor)
+                if (divisor != value / divisor) result.add(value / divisor)
+            }
+            divisor++
+        }
+        return "Factors of $value: ${result.sorted().joinToString(", ")}"
     }
 
     private fun palindrome(raw: String): String {
