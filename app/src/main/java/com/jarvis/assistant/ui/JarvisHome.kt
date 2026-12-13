@@ -124,6 +124,10 @@ fun JarvisHome(
     onToggleWebSearch: () -> Unit,
     autoSpeakEnabled: Boolean,
     onToggleAutoSpeak: () -> Unit,
+    keepScreenAwake: Boolean,
+    onToggleKeepScreenAwake: () -> Unit,
+    reducedMotion: Boolean,
+    onToggleReducedMotion: () -> Unit,
     messages: List<ChatMessage>,
     notes: List<String>,
     onAddNote: (String) -> Unit,
@@ -231,10 +235,11 @@ fun JarvisHome(
                         items(messages) { message ->
                             AnimatedVisibility(
                                 visible = true,
-                                enter = fadeIn(animationSpec = tween(260)) + slideInVertically(
-                                    initialOffsetY = { fullHeight -> fullHeight / 7 },
-                                    animationSpec = tween(280, easing = FastOutSlowInEasing)
-                                )
+                                enter = if (reducedMotion) androidx.compose.animation.EnterTransition.None else
+                                    fadeIn(animationSpec = tween(260)) + slideInVertically(
+                                        initialOffsetY = { fullHeight -> fullHeight / 7 },
+                                        animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                    )
                             ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -384,6 +389,20 @@ fun JarvisHome(
                                     modifier = Modifier.fillMaxWidth().padding(11.dp),
                                     color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
+                            Surface(onClick = onToggleKeepScreenAwake, shape = RoundedCornerShape(10.dp),
+                                color = if (keepScreenAwake) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                Text(if (keepScreenAwake) "KEEP SCREEN AWAKE · ON" else "KEEP SCREEN AWAKE · OFF",
+                                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                                    color = if (keepScreenAwake) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("Prevents the display from sleeping while JARVIS is open.", color = Muted, fontSize = 10.sp)
+                            Surface(onClick = onToggleReducedMotion, shape = RoundedCornerShape(10.dp),
+                                color = if (reducedMotion) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                Text(if (reducedMotion) "REDUCED MOTION · ON" else "REDUCED MOTION · OFF",
+                                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                                    color = if (reducedMotion) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("Reduces chat message entrance animations.", color = Muted, fontSize = 10.sp)
                             Surface(onClick = onToggleBackgroundListening, shape = RoundedCornerShape(10.dp),
                                 color = if (backgroundListening) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                                 Text(if (backgroundListening) "BACKGROUND VOICE · STOP" else "BACKGROUND VOICE · START",
