@@ -187,7 +187,7 @@ class BackgroundVoiceService : Service() {
 
         val reply = when {
             spoken in setOf("help", "commands", "what can you do", "show commands", "कमांड बताओ", "तुम क्या कर सकते हो") ->
-                "JARVIS commands: calculate or say square, cube, square root, power, percentage, average, prime, factorial, GCD, LCM, or convert units. Say quiz me, quiz me on Biology, show answer, or next question for offline flashcards. You can also say battery status, time, date, save a note followed by your note, show notes, delete note followed by its number, repeat last answer, what did I say, switch to Hindi, English or Hinglish, or stop listening. More offline commands are available in the app's Tools."
+                "JARVIS commands: calculate or say square, cube, square root, power, percentage, average, prime, factorial, GCD, LCM, or convert units. Say quiz me, quiz me on Biology, show answer, got it, or review again for offline flashcards. You can also say battery status, time, date, save a note followed by your note, show notes, delete note followed by its number, repeat last answer, what did I say, switch to Hindi, English or Hinglish, or stop listening. More offline commands are available in the app's Tools."
             spoken in setOf("battery", "battery level", "check battery", "what is my battery", "battery status", "बैटरी कितनी है", "बैटरी बताओ") -> {
                 val manager = getSystemService(android.content.Context.BATTERY_SERVICE) as android.os.BatteryManager
                 val level = manager.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -258,11 +258,12 @@ class BackgroundVoiceService : Service() {
             spoken in setOf("show answer", "reveal answer", "answer") -> {
                 val card = activeStudyCard
                 if (card == null) "There is no active quiz card. Say: quiz me."
-                else {
-                    activeStudyCard = null
-                    "Answer. ${card.subject}. ${card.answer}. Say next question for another card."
-                }
+                else "Answer. ${card.subject}. ${card.answer}. Say got it if you remembered, or review again if you need practice."
             }
+            spoken in setOf("got it", "i knew it", "remembered", "easy", "मुझे आता था", "याद था") ->
+                recordActiveStudyReview(true)
+            spoken in setOf("review again", "didn't know", "did not know", "forgot", "need practice", "फिर से पढ़ना है") ->
+                recordActiveStudyReview(false)
             spoken in setOf("end quiz", "stop quiz", "finish quiz") -> {
                 activeStudyCard = null
                 activeStudySubject = null
@@ -289,10 +290,25 @@ class BackgroundVoiceService : Service() {
             } else {
                 activeStudyCard = card
                 activeStudySubject = card.subject
-                "Offline quick quiz. ${card.subject}. Question: ${card.prompt}. Say show answer when ready, or next question to skip."
+                "Offline quick quiz. ${card.subject}. Question: ${card.prompt}. Say show answer when ready, then say got it or review again."
             }
         } catch (_: Exception) {
             "I couldn't open the offline study cards right now."
+        } finally {
+            coordinator.close()
+        }
+    }
+
+    private fun recordActiveStudyReview(recalled: Boolean): String {
+        val card = activeStudyCard ?: return "No active flashcard to review. Say quiz me first."
+        val coordinator = OfflineLearningCoordinator(this)
+        return try {
+            coordinator.recordReview(card, recalled)
+            activeStudyCard = null
+            if (recalled) "Marked as remembered. I'll bring it back later for revision. Say next question to continue."
+            else "Added to your short-term review queue. You'll see it again soon. Say next question to continue."
+        } catch (_: Exception) {
+            "I couldn't save the review result. The card is still available."
         } finally {
             coordinator.close()
         }
