@@ -474,6 +474,7 @@ fun JarvisHome(
                             TextButton(onClick = { showToolsDialog = false; onNeetKnowledgeClick() }) { Text("NEET KNOWLEDGE LIBRARY", color = Cyan) }
                             TextButton(onClick = { showToolsDialog = false; onResearchClick() }) { Text("RESEARCH", color = Cyan) }
                             TextButton(onClick = { showToolsDialog = false; showNotes = true }) { Text("QUICK NOTES", color = Cyan) }
+                            TextButton(onClick = { showToolsDialog = false; onSend("quiz me") }) { Text("OFFLINE QUICK QUIZ", color = Cyan) }
                         }
                     },
                     confirmButton = { TextButton(onClick = { showToolsDialog = false }) { Text("CLOSE", color = Muted) } },
