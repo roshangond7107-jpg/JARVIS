@@ -197,7 +197,7 @@ fun JarvisHome(
                             state = voiceState,
                             activeSession = voiceConversationActive,
                             compact = true,
-                            onClick = onToggleVoiceConversation
+                            onClick = { if (speaking) onSpeakClick() else onToggleVoiceConversation() }
                         )
                         Surface(onClick = { selectedDock = "SETTINGS"; showControls = true }, shape = CircleShape, color = Panel) {
                             Text("⚙", modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), color = Muted, fontSize = 15.sp)
@@ -439,7 +439,7 @@ fun JarvisHome(
                                     modifier = Modifier.fillMaxWidth().padding(11.dp),
                                     color = if (backgroundListening) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
-                            Text("The microphone pauses while JARVIS speaks. Android displays a persistent microphone notification during background voice.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                            Text("Tap the reactor or STOP to interrupt speech. Automatic voice replies are kept short; SAY reads the full answer. The microphone pauses during speech to prevent hearing its own speaker output.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                             Text("SYSTEM", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
                             Text("STATUS · $brainStatus", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             TextButton(onClick = {
