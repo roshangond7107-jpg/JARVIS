@@ -148,6 +148,10 @@ object OfflineConversationEngine {
                 reply("Sure. Tell me the topic or paste the passage, and I'll use the simplest explanation available from my offline knowledge.",
                     "ज़रूर। Topic बताइए या passage भेजिए; मैं उपलब्ध offline knowledge से आसान भाषा में समझाऊँगा।",
                     "Bilkul. Topic ya passage bhejo; main available offline knowledge se simple explain karunga.")
+            q.startsWith("tell me about ") ->
+                respond("what is " + q.removePrefix("tell me about ").trim(), languageMode, recentMessages)
+            q.startsWith("explain ") ->
+                respond("what is " + q.removePrefix("explain ").trim(), languageMode, recentMessages)
             else -> null
         }
     }
