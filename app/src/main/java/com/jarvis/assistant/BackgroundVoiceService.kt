@@ -233,9 +233,9 @@ class BackgroundVoiceService : Service() {
                         .fold({ "Deleted note $index." }, { "I couldn't update saved notes securely." })
                 }
             }
-            else -> OfflineAssistant.handle(clean)
-                ?: OfflineConversationEngine.respond(clean, language, recent)
-                ?: "I heard: $clean. My background mode currently supports offline tools and basic conversation. Open JARVIS for study-library search or connected AI."
+            else -> OfflineAssistant.handle(commandText)
+                ?: OfflineConversationEngine.respond(commandText, language, recent)
+                ?: "I heard: $commandText. My background mode currently supports offline tools and basic conversation. Open JARVIS for study-library search or connected AI."
         }
         saveTurn(clean, reply, recent)
         broadcastReply(clean, reply)
