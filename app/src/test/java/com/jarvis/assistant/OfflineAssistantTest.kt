@@ -77,6 +77,8 @@ class OfflineAssistantTest {
         assertTrue((OfflineAssistant.handle("reciprocal 0") ?: "").contains("non-zero"))
         assertTrue((OfflineAssistant.handle("factors 0") ?: "").startsWith("Enter a positive"))
         assertTrue((OfflineAssistant.handle("power 2 nope") ?: "").startsWith("Try: power"))
+        assertTrue((OfflineAssistant.handle("power 2 nope 10") ?: "").startsWith("Try: power"))
+        assertTrue((OfflineAssistant.handle("random 1 nope") ?: "").startsWith("Try: random"))
         assertTrue((OfflineAssistant.handle("square 1e308") ?: "").contains("too large"))
     }
 
