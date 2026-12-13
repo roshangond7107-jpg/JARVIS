@@ -138,6 +138,7 @@ fun JarvisHome(
     onToggleVoiceConversation: () -> Unit,
     onSpeakClick: () -> Unit,
     onClearHistory: () -> Unit,
+    onExportConversation: () -> Unit,
     backendUrl: String,
     backendTokenConfigured: Boolean,
     onSaveBackendConfig: (String, String) -> Unit,
@@ -147,6 +148,8 @@ fun JarvisHome(
     onTestBackendConnection: (String, String) -> Unit
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
+    var showSearchBar by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showBackendDialog by remember { mutableStateOf(false) }
     var showControls by remember { mutableStateOf(false) }
@@ -200,6 +203,16 @@ fun JarvisHome(
                             Text("⚙", modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), color = Muted, fontSize = 15.sp)
                         }
                         if (messages.isNotEmpty() && !sending) {
+                            Surface(
+                                onClick = { showSearchBar = !showSearchBar; if (!showSearchBar) searchQuery = "" },
+                                shape = CircleShape,
+                                color = if (showSearchBar) CrimsonGlow.copy(alpha = 0.35f) else Panel
+                            ) {
+                                Text("⌕", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = if (showSearchBar) Cyan else Muted, fontSize = 17.sp)
+                            }
+                            Surface(onClick = onExportConversation, shape = CircleShape, color = Panel) {
+                                Text("↥", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = Muted, fontSize = 16.sp)
+                            }
                             Surface(onClick = { showClearDialog = true }, shape = CircleShape, color = Panel) {
                                 Text("×", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), color = Muted, fontSize = 17.sp)
                             }
@@ -219,10 +232,27 @@ fun JarvisHome(
                     Spacer(Modifier.height(12.dp))
                     Spacer(Modifier.weight(1f))
                 } else {
+                    val visibleMessages = if (searchQuery.isBlank()) messages else messages.filter {
+                        it.text.contains(searchQuery.trim(), ignoreCase = true)
+                    }
+                    if (showSearchBar) {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text("Search this conversation") },
+                            placeholder = { Text("Find a word or phrase") }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    if (visibleMessages.isEmpty()) {
+                        Text("No matching messages.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
+                    } else {
                     val chatListState = rememberLazyListState()
-                    LaunchedEffect(messages.size, messages.lastOrNull()?.text) {
-                        if (messages.isNotEmpty()) {
-                            chatListState.animateScrollToItem(messages.lastIndex)
+                    LaunchedEffect(visibleMessages.size, visibleMessages.lastOrNull()?.text) {
+                        if (visibleMessages.isNotEmpty()) {
+                            chatListState.animateScrollToItem(visibleMessages.lastIndex)
                         }
                     }
                     LazyColumn(
@@ -231,7 +261,7 @@ fun JarvisHome(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(vertical = 12.dp)
                     ) {
-                        items(messages) { message ->
+                        items(visibleMessages) { message ->
                             AnimatedVisibility(
                                 visible = true,
                                 enter = if (reducedMotion) androidx.compose.animation.EnterTransition.None else
@@ -284,6 +314,7 @@ fun JarvisHome(
                             }
                             }
                         }
+                    }
                     }
                 }
 
