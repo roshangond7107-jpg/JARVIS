@@ -1,3 +1,41 @@
+# JARVIS 0.7.0
+
+## Offline study mode
+- Added an on-device Quick Quiz/flashcard flow backed by review cards generated from already imported or bundled learning material.
+- Commands: `quiz me`, `quiz me on Biology`, `show answer`, `next question`, and `end quiz`.
+- Added the same study commands to the explicitly enabled background voice service and its spoken help.
+- Added a Tools Hub shortcut for Offline Quick Quiz.
+
+## Knowledge retrieval
+- Search now matches exact indexed terms instead of accidental substrings.
+- Added phrase and metadata relevance bonuses with deterministic result ordering.
+- Preserved short scientific terms such as pH and alphanumeric formula tokens such as H2O.
+
+## Conversation memory
+- Encrypted chat history now retains validated HTTPS research citations.
+- Existing encrypted and legacy chat records without a sources field continue to load.
+
+## Release metadata
+- Android versionName: 0.7.0
+- Android versionCode: 20
+
+## Scope note
+- Quiz cards are generated from material already present in the local knowledge store. They are source-grounded prompts, not a guarantee of exam-quality questions or a complete NEET question bank.
+- The random card selector uses the local SQLite database; no network is required.
+
+## Existing capabilities retained
+- Hindi, English and Hinglish modes; foreground and explicitly enabled background voice.
+- Touch-to-interrupt speech and concise automatic voice replies.
+- Encrypted local conversation history, Quick Notes and backend token storage.
+- Offline knowledge ingestion/search, imported-PDF learning foundation and study calculator.
+- Offline command tools, optional HTTPS backend, web-search preference, research flow, notifications and crimson/black interface.
+
+## Known limitations
+- No local wake-word engine or embedded generative LLM is included.
+- Open-ended remote AI and real web search require a separately configured backend.
+- Speech recognition, repeated provider chimes, background survival and TTS language quality need physical-device testing; CI cannot certify them.
+- Bundled offline NEET material is a starter set, not a complete NCERT library.
+
 # JARVIS 0.6.1
 
 ## Voice conversation fixes
