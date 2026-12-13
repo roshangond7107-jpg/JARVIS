@@ -170,6 +170,12 @@ fun JarvisHome(
                 modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = if (compactLayout) 16.dp else 24.dp, vertical = if (compactLayout) 12.dp else 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                val voiceState = when {
+                    speaking -> "SPEAKING"
+                    sending -> "THINKING"
+                    listening || backgroundListening -> "LISTENING"
+                    else -> "STANDBY"
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -180,6 +186,12 @@ fun JarvisHome(
                         Text("PERSONAL SYSTEM  /  " + appVersion, color = Muted, fontSize = 8.sp, letterSpacing = 1.4.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        VoiceReactor(
+                            state = voiceState,
+                            activeSession = voiceConversationActive,
+                            compact = true,
+                            onClick = onToggleVoiceConversation
+                        )
                         Surface(onClick = { selectedDock = "SETTINGS"; showControls = true }, shape = CircleShape, color = Panel) {
                             Text("⚙", modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), color = Muted, fontSize = 15.sp)
                         }
@@ -191,42 +203,7 @@ fun JarvisHome(
                     }
                 }
 
-                val voiceState = when {
-                    speaking -> "SPEAKING"
-                    sending -> "THINKING"
-                    listening || backgroundListening -> "LISTENING"
-                    else -> "STANDBY"
-                }
-                Surface(shape = RoundedCornerShape(50), color = CrimsonGlow.copy(alpha = 0.20f)) {
-                    Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(6.dp).background(if (voiceState == "STANDBY") Color(0xFF8A8A98) else Cyan, CircleShape))
-                        Text(when (voiceState) {
-                            "SPEAKING" -> "VOICE OUTPUT ACTIVE"
-                            "THINKING" -> "PROCESSING REQUEST"
-                            "LISTENING" -> "LISTENING FOR INPUT"
-                            else -> "SYSTEM STANDBY"
-                        }, color = Color(0xFFF08A9B), fontSize = 9.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Spacer(Modifier.height(5.dp))
-                Text(
-                    brainStatus,
-                    color = if (brainStatus == "UNAVAILABLE" || brainStatus == "NOT CONNECTED") Muted else Cyan,
-                    fontSize = 8.sp,
-                    letterSpacing = 1.1.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.height(5.dp))
-                VoiceReactor(
-                    state = voiceState,
-                    activeSession = voiceConversationActive,
-                    compact = compactLayout || messages.isNotEmpty(),
-                    onClick = onToggleVoiceConversation
-                )
-                Spacer(Modifier.height(5.dp))
-                Spacer(Modifier.height(10.dp))
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 if (messages.isEmpty()) {
                     Spacer(Modifier.weight(1f))
                     Spacer(Modifier.height(if (compactLayout) 8.dp else 14.dp))
@@ -765,7 +742,7 @@ private fun VoiceReactor(
             color = Color.Transparent
         ) {
             Box(
-                modifier = Modifier.size(if (compact) 92.dp else 112.dp),
+                modifier = Modifier.size(if (compact) 42.dp else 112.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -798,7 +775,7 @@ private fun VoiceReactor(
                         else -> "J"
                     },
                     color = accent,
-                    fontSize = if (compact) 11.sp else 13.sp,
+                    fontSize = if (compact) 8.sp else 13.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.2.sp
                 )
@@ -812,8 +789,8 @@ private fun VoiceReactor(
                 else -> if (activeSession) "VOICE SESSION READY" else "TAP TO TALK WITH JARVIS"
             },
             color = Muted,
-            fontSize = 8.sp,
-            letterSpacing = 1.3.sp
+            fontSize = if (compact) 6.sp else 8.sp,
+            letterSpacing = if (compact) 0.5.sp else 1.3.sp
         )
     }
 }
