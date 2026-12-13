@@ -91,12 +91,12 @@ private fun NavigationDockItem(label: String, glyph: String, selected: Boolean, 
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(13.dp),
-        color = if (selected) CrimsonGlow.copy(alpha = 0.34f) else Panel.copy(alpha = 0.82f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Cyan.copy(alpha = 0.55f) else CrimsonGlow.copy(alpha = 0.18f))
+        color = if (selected) CrimsonGlow.copy(alpha = 0.30f) else Color.Transparent,
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Cyan.copy(alpha = 0.42f) else Color.Transparent)
     ) {
-        Column(modifier = Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(glyph, color = if (selected) Color(0xFFFFA0AF) else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(label, color = if (selected) Color(0xFFFFA0AF) else Muted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+        Column(modifier = Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(glyph, color = if (selected) Color(0xFFFFA0AF) else Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(label, color = if (selected) Color(0xFFFFA0AF) else Muted, fontSize = 7.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.35.sp)
         }
     }
 }
@@ -256,22 +256,22 @@ fun JarvisHome(
                         Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("NORMAL", "FRIENDLY", "PRO", "TUTOR", "RESEARCH").forEach { option ->
                                 Surface(onClick = { onConversationModeChange(option) }, shape = RoundedCornerShape(8.dp),
-                                    color = if (conversationMode == option) Color(0xFF174456) else Color(0xFF172331)) {
+                                    color = if (conversationMode == option) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                                     Text(option, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
-                                        color = if (conversationMode == option) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                        color = if (conversationMode == option) Color(0xFFFFA0AF) else Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                         Spacer(Modifier.height(7.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             Surface(onClick = onToggleWebSearch, shape = RoundedCornerShape(8.dp),
-                                color = if (webSearchEnabled) Color(0xFF174456) else Color(0xFF172331)) {
+                                color = if (webSearchEnabled) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                                 Text(if (webSearchEnabled) "WEB SEARCH ON" else "WEB SEARCH OFF",
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                     color = if (webSearchEnabled) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
                             }
                             Surface(onClick = onToggleAutoSpeak, shape = RoundedCornerShape(8.dp),
-                                color = if (autoSpeakEnabled) Color(0xFF174456) else Color(0xFF172331)) {
+                                color = if (autoSpeakEnabled) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                                 Text(if (autoSpeakEnabled) "VOICE REPLY ON" else "VOICE REPLY OFF",
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                     color = if (autoSpeakEnabled) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
@@ -279,7 +279,7 @@ fun JarvisHome(
                         }
                         Spacer(Modifier.height(7.dp))
                         Surface(onClick = onToggleBackgroundListening, shape = RoundedCornerShape(8.dp),
-                            color = if (backgroundListening) Color(0xFF174456) else Color(0xFF172331)) {
+                            color = if (backgroundListening) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                             Text(if (backgroundListening) "VOICE SESSION ON · STOP" else "START ONE-TO-ONE VOICE SESSION",
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                                 color = if (backgroundListening) Cyan else Muted, fontSize = 8.sp, fontWeight = FontWeight.SemiBold)
@@ -291,17 +291,17 @@ fun JarvisHome(
                 if (messages.isEmpty()) {
                     Spacer(Modifier.weight(1f))
                     Spacer(Modifier.height(if (compactLayout) 8.dp else 14.dp))
-                    Text("PERSONAL INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 2.5.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(if (sending) "Processing." else "Ready when you are.", color = Color(0xFFF4E9EC), fontSize = if (compactLayout) 22.sp else 25.sp, fontWeight = FontWeight.Light, letterSpacing = 0.2.sp)
+                    Text("PERSONAL ASSISTANT", color = Muted, fontSize = 8.sp, letterSpacing = 2.0.sp)
+                    Spacer(Modifier.height(5.dp))
+                    Text(if (sending) "Processing…" else "Ready when you are.", color = Color(0xFFF4E9EC), fontSize = if (compactLayout) 21.sp else 24.sp, fontWeight = FontWeight.Light, letterSpacing = 0.1.sp)
                     Spacer(Modifier.height(7.dp))
                     Text(reply, color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(12.dp))
                     Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        QuickLaunchTile("NEET LIBRARY", "Study", Modifier.size(width = 112.dp, height = 54.dp)) { onNeetKnowledgeClick() }
-                        QuickLaunchTile("CALCULATOR", "Scientific", Modifier.size(width = 112.dp, height = 54.dp)) { showNeetCalculator = true }
-                        QuickLaunchTile("QUICK NOTES", "Saved ideas", Modifier.size(width = 112.dp, height = 54.dp)) { showNotes = true }
-                        QuickLaunchTile("RESEARCH", "Explore", Modifier.size(width = 112.dp, height = 54.dp)) { onResearchClick() }
+                        QuickLaunchTile("NEET LIBRARY", "Study", Modifier.size(width = 108.dp, height = 50.dp)) { onNeetKnowledgeClick() }
+                        QuickLaunchTile("CALCULATOR", "Scientific", Modifier.size(width = 108.dp, height = 50.dp)) { showNeetCalculator = true }
+                        QuickLaunchTile("QUICK NOTES", "Saved ideas", Modifier.size(width = 108.dp, height = 50.dp)) { showNotes = true }
+                        QuickLaunchTile("RESEARCH", "Explore", Modifier.size(width = 108.dp, height = 50.dp)) { onResearchClick() }
                     }
                     Spacer(Modifier.weight(1f))
                 } else {
@@ -428,8 +428,7 @@ fun JarvisHome(
                     NavigationDockItem("MEMORY", "▤", selectedDock == "MEMORY", Modifier.weight(1f)) { selectedDock = "MEMORY"; showNotes = true }
                     NavigationDockItem("SETTINGS", "⚙", selectedDock == "SETTINGS", Modifier.weight(1f)) { selectedDock = "SETTINGS"; showControls = true }
                 }
-                Spacer(Modifier.height(8.dp))
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(5.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("J.A.R.V.I.S.  ·  v$appVersion", color = Color(0xFF56687C), fontSize = 10.sp, letterSpacing = 0.8.sp)
                     Row(verticalAlignment = Alignment.CenterVertically) {
