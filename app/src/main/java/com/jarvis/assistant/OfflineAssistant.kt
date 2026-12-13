@@ -192,10 +192,14 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
     }
 
     private fun randomNumber(raw: String): String {
-        val parts = raw.split(Regex("\\s+")).mapNotNull { it.toIntOrNull() }
-        if (parts.size != 2 || parts[0] > parts[1]) return "Try: random 10 50"
-        if (parts[1].toLong() - parts[0].toLong() > 2_000_000_000L) return "Range is too large."
-        return "Random number: ${Random.nextLong(parts[0].toLong(), parts[1].toLong() + 1L)}"
+        val tokens = raw.split(Regex("\\s+")).filter { it.isNotBlank() }
+        val parts = tokens.map { it.toIntOrNull() }
+        if (parts.size != 2 || parts.any { it == null }) return "Try: random 10 50"
+        val low = parts[0]!!
+        val high = parts[1]!!
+        if (low > high) return "The first number must be less than or equal to the second."
+        if (high.toLong() - low.toLong() > 2_000_000_000L) return "Range is too large."
+        return "Random number: ${Random.nextLong(low.toLong(), high.toLong() + 1L)}"
     }
 
     private fun choose(raw: String): String {
@@ -321,9 +325,11 @@ These tools run on this phone. For open-ended questions, connect an AI backend."
     }
 
     private fun arbitraryPower(raw: String): String {
-        val values = raw.split(Regex("[,\\s|]+")).mapNotNull { it.toDoubleOrNull() }
-        if (values.size != 2 || values.any { !it.isFinite() }) return "Try: power 2 10 (base, exponent)"
-        val result = values[0].pow(values[1])
+        val tokens = raw.split(Regex("[,\\s|]+")).filter { it.isNotBlank() }
+        val values = tokens.map { it.toDoubleOrNull() }
+        if (values.size != 2 || values.any { it == null || !it.isFinite() }) return "Try: power 2 10 (base, exponent)"
+        val numbers = values.filterNotNull()
+        val result = numbers[0].pow(numbers[1])
         return if (result.isFinite()) "Result: ${numberFormat.format(result)}" else "That result is outside the supported numeric range."
     }
 
