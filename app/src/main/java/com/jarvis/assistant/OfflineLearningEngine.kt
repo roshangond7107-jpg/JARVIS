@@ -39,7 +39,7 @@ object OfflineLearningEngine {
             .distinctBy { it.lowercase(Locale.ROOT) }
         record("Segment and deduplicate sentences", sentences.size)
         val tokens = Regex("[\\p{L}\\p{N}]+").findAll(text.lowercase(Locale.ROOT)).map { it.value }
-            .filter { it.length > 2 && it !in stopWords }.toList()
+            .filter { (it.length > 2 || it == "ph" || it.any(Char::isDigit)) && it !in stopWords }.toList()
         record("Tokenize scientific vocabulary", tokens.size)
         val frequencies = tokens.groupingBy { it }.eachCount()
         val keyTerms = frequencies.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
@@ -100,5 +100,5 @@ object OfflineLearningEngine {
             .take(limit).map { it.first }
     }
     private fun termsFor(text: String): Set<String> = Regex("[\\p{L}\\p{N}]+").findAll(text.lowercase(Locale.ROOT))
-        .map { it.value }.filter { it.length > 2 && it !in stopWords }.toSet()
+        .map { it.value }.filter { (it.length > 2 || it == "ph" || it.any(Char::isDigit)) && it !in stopWords }.toSet()
 }
