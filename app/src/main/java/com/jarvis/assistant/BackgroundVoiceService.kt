@@ -43,6 +43,9 @@ class BackgroundVoiceService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        // Restore the user's selected language if Android recreates this service.
+        language = getSharedPreferences(PREFS, MODE_PRIVATE)
+            .getString("language_mode_v1", "AUTO") ?: "AUTO"
         textToSpeech = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) {
@@ -170,7 +173,11 @@ class BackgroundVoiceService : Service() {
         runCatching { recognizer?.cancel() }
         val clean = phrase.trim().take(8_000)
         val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        val spoken = clean.lowercase(Locale.ROOT).removePrefix("jarvis").trim().trimStart(',', ':')
+        val commandText = clean.let {
+            if (it.startsWith("jarvis", ignoreCase = true)) it.drop("jarvis".length)
+            else it
+        }.trim().trimStart(',', ':')
+        val spoken = commandText.lowercase(Locale.ROOT)
         val recent = runCatching { LocalConversationStore.load(this) }.getOrDefault(emptyList())
         val quickNotes = runCatching { LocalConversationStore.loadQuickNotes(this).toMutableList() }
             .getOrDefault(mutableListOf())
@@ -201,11 +208,12 @@ class BackgroundVoiceService : Service() {
             }
             spoken.startsWith("take a note ") || spoken.startsWith("note ") ||
                 spoken.startsWith("याद रखना ") || spoken.startsWith("नोट ") -> {
+                // Keep the user's original capitalization in saved notes.
                 val note = when {
-                    spoken.startsWith("take a note ") -> spoken.removePrefix("take a note ")
-                    spoken.startsWith("note ") -> spoken.removePrefix("note ")
-                    spoken.startsWith("याद रखना ") -> spoken.removePrefix("याद रखना ")
-                    else -> spoken.removePrefix("नोट ")
+                    commandText.startsWith("take a note ", ignoreCase = true) -> commandText.drop("take a note ".length)
+                    commandText.startsWith("note ", ignoreCase = true) -> commandText.drop("note ".length)
+                    commandText.startsWith("याद रखना ") -> commandText.removePrefix("याद रखना ")
+                    else -> commandText.removePrefix("नोट ")
                 }.trim()
                 if (note.isNotBlank() && note.length <= 500 && quickNotes.size < 50) {
                     quickNotes.add(0, note)
@@ -263,8 +271,16 @@ class BackgroundVoiceService : Service() {
         }
         val availability = textToSpeech?.setLanguage(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
         if (availability < TextToSpeech.LANG_AVAILABLE) textToSpeech?.setLanguage(Locale.getDefault())
-        textToSpeech?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
-        handler.postDelayed({ if (processing) finishReplyAndResume() }, 20_000)
+        val speakResult = textToSpeech?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
+            ?: TextToSpeech.ERROR
+        if (speakResult != TextToSpeech.SUCCESS) {
+            finishReplyAndResume()
+            return
+        }
+        // A long saved-note reply can exceed 20 seconds. Keep a generous bounded
+        // watchdog in case a TTS engine fails to deliver its completion callback.
+        val watchdogMs = (10_000L + reply.length * 180L).coerceAtMost(90_000L)
+        handler.postDelayed({ if (processing) finishReplyAndResume() }, watchdogMs)
     }
 
     private fun finishReplyAndResume() {
