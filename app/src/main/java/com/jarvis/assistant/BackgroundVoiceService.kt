@@ -26,6 +26,7 @@ class BackgroundVoiceService : Service() {
     private var active = false
     private var paused = false
     private var language = "AUTO"
+    private var usingOnDeviceRecognizer = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -68,7 +69,13 @@ class BackgroundVoiceService : Service() {
             // Reuse one recognizer instance across listening cycles. Recreating it after
             // every phrase can make some Android speech providers replay their startup chime.
             if (recognizer == null) {
-                recognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+                usingOnDeviceRecognizer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
+                recognizer = if (usingOnDeviceRecognizer) {
+                    SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+                } else {
+                    SpeechRecognizer.createSpeechRecognizer(this)
+                }.apply {
                     setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
                     override fun onBeginningOfSpeech() = Unit
@@ -91,8 +98,19 @@ class BackgroundVoiceService : Service() {
 
                     override fun onError(error: Int) {
                         if (!active || paused) return
-                        // A fresh recognizer avoids providers that remain busy after an error.
-                        scheduleRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1200 else 650)
+                        // If the on-device provider cannot handle this language, fall back
+                        // once to Android's configured recognizer instead of looping forever.
+                        if (usingOnDeviceRecognizer &&
+                            (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                             error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+                        ) {
+                            runCatching { recognizer?.destroy() }
+                            recognizer = null
+                            usingOnDeviceRecognizer = false
+                            scheduleRestart(250)
+                        } else {
+                            scheduleRestart(if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 1200 else 900)
+                        }
                     }
                     })
                 }
@@ -101,6 +119,7 @@ class BackgroundVoiceService : Service() {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 when (language) {
                     "HINDI", "HINGLISH" -> putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
                     "ENGLISH" -> putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
@@ -167,6 +186,7 @@ class BackgroundVoiceService : Service() {
         runCatching { recognizer?.stopListening() }
         recognizer?.destroy()
         recognizer = null
+        usingOnDeviceRecognizer = false
         publishState(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -177,6 +197,7 @@ class BackgroundVoiceService : Service() {
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         recognizer = null
+        usingOnDeviceRecognizer = false
         super.onDestroy()
     }
 
