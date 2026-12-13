@@ -54,6 +54,8 @@ class MainActivity : ComponentActivity() {
     private val voiceConversationActive = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
     private val autoSpeakEnabled = mutableStateOf(false)
+    private val keepScreenAwake = mutableStateOf(false)
+    private val reducedMotion = mutableStateOf(false)
     private val languageMode = mutableStateOf("AUTO")
     private val conversationMode = mutableStateOf("NORMAL")
     private val backendUrl = mutableStateOf("")
@@ -122,8 +124,11 @@ class MainActivity : ComponentActivity() {
         runCatching { LocalConversationStore.loadClientToken(this) }
             .onSuccess { backendToken.value = it.orEmpty() }
             .onFailure { assistantReply.value = "Saved backend credentials couldn't be opened securely." }
-        autoSpeakEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("auto_speak_v1", false)
-        webSearchEnabled.value = getSharedPreferences("jarvis_local", MODE_PRIVATE).getBoolean("web_search_v1", false)
+        autoSpeakEnabled.value = localPrefs.getBoolean("auto_speak_v1", false)
+        keepScreenAwake.value = localPrefs.getBoolean("keep_screen_awake_v1", false)
+        reducedMotion.value = localPrefs.getBoolean("reduced_motion_v1", false)
+        windowFlagForKeepScreenAwake(keepScreenAwake.value)
+        webSearchEnabled.value = localPrefs.getBoolean("web_search_v1", false)
         languageMode.value = localPrefs.getString("language_mode_v1", "AUTO") ?: "AUTO"
         conversationMode.value = localPrefs.getString("conversation_mode_v1", "NORMAL") ?: "NORMAL"
         textToSpeech = TextToSpeech(this) { status ->
@@ -176,8 +181,18 @@ class MainActivity : ComponentActivity() {
                 onToggleAutoSpeak = {
                     autoSpeakEnabled.value = !autoSpeakEnabled.value
                     if (!autoSpeakEnabled.value) pendingSpeech = null
-                    getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
-                        .putBoolean("auto_speak_v1", autoSpeakEnabled.value).apply()
+                    localPrefs.edit().putBoolean("auto_speak_v1", autoSpeakEnabled.value).apply()
+                },
+                keepScreenAwake = keepScreenAwake.value,
+                onToggleKeepScreenAwake = {
+                    keepScreenAwake.value = !keepScreenAwake.value
+                    localPrefs.edit().putBoolean("keep_screen_awake_v1", keepScreenAwake.value).apply()
+                    windowFlagForKeepScreenAwake(keepScreenAwake.value)
+                },
+                reducedMotion = reducedMotion.value,
+                onToggleReducedMotion = {
+                    reducedMotion.value = !reducedMotion.value
+                    localPrefs.edit().putBoolean("reduced_motion_v1", reducedMotion.value).apply()
                 },
                 messages = conversation,
                 notes = quickNotes,
@@ -240,6 +255,11 @@ class MainActivity : ComponentActivity() {
             )
         }
         configureIntelligenceNotifications()
+    }
+
+    private fun windowFlagForKeepScreenAwake(enabled: Boolean) {
+        if (enabled) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun configureIntelligenceNotifications() {
