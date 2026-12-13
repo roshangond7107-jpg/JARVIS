@@ -7,6 +7,7 @@
 - Automatic spoken replies are limited to two sentences and 260 characters; the complete response remains in chat.
 - SAY remains an explicit full-answer read-out.
 - Unknown requests now receive one short, language-aware clarification instead of a long capability paragraph.
+- Cloud and local AI prompts now require one brief clarification question (ideally under 15 words) for unclear or garbled requests.
 - AI connection and offline-library misses use concise status messages.
 - Added unit tests for concise speech and English, Hindi and Hinglish fallback replies.
 
