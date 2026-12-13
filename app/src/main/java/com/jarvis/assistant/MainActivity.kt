@@ -37,9 +37,20 @@ class MainActivity : ComponentActivity() {
     private val voiceReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                BackgroundVoiceService.ACTION_PHRASE -> {
+                BackgroundVoiceService.ACTION_RESPONSE -> {
                     val phrase = intent.getStringExtra(BackgroundVoiceService.EXTRA_PHRASE).orEmpty()
-                    if (phrase.isNotBlank() && !sending.value) { voiceConversationActive.value = true; listening.value = false; transcript.value = phrase; sendMessage(phrase) }
+                    val reply = intent.getStringExtra(BackgroundVoiceService.EXTRA_REPLY).orEmpty()
+                    if (phrase.isNotBlank() && reply.isNotBlank()) {
+                        if (conversation.lastOrNull()?.let { it.fromUser && it.text == phrase } != true) {
+                            conversation.add(ChatMessage(fromUser = true, text = phrase))
+                        }
+                        conversation.add(ChatMessage(fromUser = false, text = reply))
+                        while (conversation.size > 100) conversation.removeAt(0)
+                        transcript.value = phrase
+                        assistantReply.value = reply
+                        brainStatus.value = "BACKGROUND · OFFLINE"
+                        persistConversation()
+                    }
                 }
                 BackgroundVoiceService.ACTION_STATE -> {
                     val active = intent.getBooleanExtra(BackgroundVoiceService.EXTRA_ACTIVE, false)
@@ -111,7 +122,7 @@ class MainActivity : ComponentActivity() {
         }.start()
         loadConversation()
         val voiceFilter = IntentFilter().apply {
-            addAction(BackgroundVoiceService.ACTION_PHRASE)
+            addAction(BackgroundVoiceService.ACTION_RESPONSE)
             addAction(BackgroundVoiceService.ACTION_STATE)
         }
         ContextCompat.registerReceiver(this, voiceReceiver, voiceFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
@@ -124,6 +135,9 @@ class MainActivity : ComponentActivity() {
         runCatching { LocalConversationStore.loadClientToken(this) }
             .onSuccess { backendToken.value = it.orEmpty() }
             .onFailure { assistantReply.value = "Saved backend credentials couldn't be opened securely." }
+        backgroundListening.value = localPrefs.getBoolean("background_voice_active_v1", false)
+        voiceConversationActive.value = backgroundListening.value
+        listening.value = backgroundListening.value
         autoSpeakEnabled.value = localPrefs.getBoolean("auto_speak_v1", false)
         keepScreenAwake.value = localPrefs.getBoolean("keep_screen_awake_v1", false)
         reducedMotion.value = localPrefs.getBoolean("reduced_motion_v1", false)
@@ -704,6 +718,13 @@ class MainActivity : ComponentActivity() {
             listening.value = false
             assistantReply.value = "Speech recognition isn't available on this device."
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Refresh the foreground-service state when returning to the app. The service
+        // answers without restarting recognition when it is already running.
+        runCatching { startService(Intent(this, BackgroundVoiceService::class.java).setAction(BackgroundVoiceService.ACTION_QUERY_STATUS)) }
     }
 
     override fun onDestroy() {
