@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private val voiceConversationActive = mutableStateOf(false)
     private val webSearchEnabled = mutableStateOf(false)
     private val autoSpeakEnabled = mutableStateOf(false)
+    private val classicJarvisVoice = mutableStateOf(true)
     private val keepScreenAwake = mutableStateOf(false)
     private val reducedMotion = mutableStateOf(false)
     private val languageMode = mutableStateOf("AUTO")
@@ -145,6 +146,7 @@ class MainActivity : ComponentActivity() {
         voiceConversationActive.value = backgroundListening.value
         listening.value = backgroundListening.value
         autoSpeakEnabled.value = localPrefs.getBoolean("auto_speak_v1", false)
+        classicJarvisVoice.value = localPrefs.getBoolean("classic_jarvis_voice_v1", true)
         keepScreenAwake.value = localPrefs.getBoolean("keep_screen_awake_v1", false)
         reducedMotion.value = localPrefs.getBoolean("reduced_motion_v1", false)
         windowFlagForKeepScreenAwake(keepScreenAwake.value)
@@ -198,6 +200,11 @@ class MainActivity : ComponentActivity() {
                         .putBoolean("web_search_v1", webSearchEnabled.value).apply()
                 },
                 autoSpeakEnabled = autoSpeakEnabled.value,
+                classicJarvisVoice = classicJarvisVoice.value,
+                onToggleClassicJarvisVoice = {
+                    classicJarvisVoice.value = !classicJarvisVoice.value
+                    localPrefs.edit().putBoolean("classic_jarvis_voice_v1", classicJarvisVoice.value).apply()
+                },
                 onToggleAutoSpeak = {
                     autoSpeakEnabled.value = !autoSpeakEnabled.value
                     if (!autoSpeakEnabled.value) pendingSpeech = null
@@ -736,17 +743,10 @@ class MainActivity : ComponentActivity() {
         if (voiceConversationActive.value) pauseVoiceConversationListening()
         val engine = textToSpeech
         if (ttsReady && engine != null) {
-            val speechLocale = when {
-                languageMode.value == "HINDI" -> Locale.forLanguageTag("hi-IN")
-                languageMode.value == "ENGLISH" -> Locale.forLanguageTag("en-IN")
-                languageMode.value == "HINGLISH" && spokenText.any { it.code in 0x0900..0x097F } ->
-                    Locale.forLanguageTag("hi-IN")
-                languageMode.value == "HINGLISH" -> Locale.forLanguageTag("en-IN")
-                languageMode.value == "AUTO" && spokenText.any { it.code in 0x0900..0x097F } ->
-                    Locale.forLanguageTag("hi-IN")
-                else -> Locale.getDefault()
-            }
-            val availability = engine.setLanguage(speechLocale)
+            val speechLocale = JarvisVoiceProfile.preferredLocale(
+                languageMode.value, spokenText, classicJarvisVoice.value
+            )
+            val availability = JarvisVoiceProfile.configure(engine, speechLocale, classicJarvisVoice.value)
             if (availability < TextToSpeech.LANG_AVAILABLE) {
                 engine.setLanguage(Locale.getDefault())
             }
