@@ -50,7 +50,7 @@ class BackgroundVoiceService : Service() {
             ttsReady = status == TextToSpeech.SUCCESS
             if (ttsReady) {
                 textToSpeech?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                    override fun onStart(utteranceId: String?) = Unit
+                    override fun onStart(utteranceId: String?) { handler.post { publishSpeaking(true) } }
                     override fun onDone(utteranceId: String?) { handler.post { finishReplyAndResume() } }
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) { handler.post { finishReplyAndResume() } }
@@ -90,6 +90,7 @@ class BackgroundVoiceService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_PAUSE -> pauseRecognition()
+            ACTION_INTERRUPT -> interruptSpeechAndResume()
             ACTION_RESUME -> {
                 language = intent.getStringExtra(EXTRA_LANGUAGE) ?: language
                 if (active) { paused = false; processing = false; beginRecognition() }
@@ -248,7 +249,7 @@ class BackgroundVoiceService : Service() {
             }
             else -> OfflineAssistant.handle(commandText)
                 ?: OfflineConversationEngine.respond(commandText, language, recent)
-                ?: "I heard: $commandText. My background mode currently supports offline tools and basic conversation. Open JARVIS for study-library search or connected AI."
+                ?: VoiceReplyPolicy.notUnderstood(language)
         }
         saveTurn(clean, reply, recent)
         broadcastReply(clean, reply)
@@ -284,7 +285,9 @@ class BackgroundVoiceService : Service() {
         }
         val availability = textToSpeech?.setLanguage(locale) ?: TextToSpeech.LANG_NOT_SUPPORTED
         if (availability < TextToSpeech.LANG_AVAILABLE) textToSpeech?.setLanguage(Locale.getDefault())
-        val speakResult = textToSpeech?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
+        val spokenText = VoiceReplyPolicy.conciseForSpeech(reply)
+        publishSpeaking(true)
+        val speakResult = textToSpeech?.speak(spokenText, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE_ID)
             ?: TextToSpeech.ERROR
         if (speakResult != TextToSpeech.SUCCESS) {
             finishReplyAndResume()
@@ -302,7 +305,25 @@ class BackgroundVoiceService : Service() {
         pendingReply = null
         processing = false
         paused = false
+        publishSpeaking(false)
         beginRecognition()
+    }
+
+    private fun interruptSpeechAndResume() {
+        if (!active) return
+        handler.removeCallbacksAndMessages(null)
+        pendingReply = null
+        runCatching { textToSpeech?.stop() }
+        runCatching { recognizer?.cancel() }
+        processing = false
+        paused = false
+        publishSpeaking(false)
+        beginRecognition()
+    }
+
+    private fun publishSpeaking(isSpeaking: Boolean) {
+        sendBroadcast(Intent(ACTION_SPEECH_STATE).setPackage(packageName)
+            .putExtra(EXTRA_SPEAKING, isSpeaking))
     }
 
     private fun languageTag(): String = when (language) {
@@ -362,6 +383,7 @@ class BackgroundVoiceService : Service() {
         processing = false
         handler.removeCallbacksAndMessages(null)
         runCatching { textToSpeech?.stop() }
+        publishSpeaking(false)
         runCatching { recognizer?.stopListening() }
         recognizer?.destroy()
         recognizer = null
@@ -395,15 +417,18 @@ class BackgroundVoiceService : Service() {
         const val ACTION_START = "com.jarvis.assistant.voice.START"
         const val ACTION_STOP = "com.jarvis.assistant.voice.STOP"
         const val ACTION_PAUSE = "com.jarvis.assistant.voice.PAUSE"
+        const val ACTION_INTERRUPT = "com.jarvis.assistant.voice.INTERRUPT"
         const val ACTION_RESUME = "com.jarvis.assistant.voice.RESUME"
         const val ACTION_PHRASE = "com.jarvis.assistant.voice.PHRASE"
         const val ACTION_RESPONSE = "com.jarvis.assistant.voice.RESPONSE"
         const val ACTION_STATE = "com.jarvis.assistant.voice.STATE"
+        const val ACTION_SPEECH_STATE = "com.jarvis.assistant.voice.SPEECH_STATE"
         const val ACTION_QUERY_STATUS = "com.jarvis.assistant.voice.QUERY_STATUS"
         const val EXTRA_LANGUAGE = "language"
         const val EXTRA_PHRASE = "phrase"
         const val EXTRA_REPLY = "reply"
         const val EXTRA_ACTIVE = "active"
+        const val EXTRA_SPEAKING = "speaking"
         private const val PREFS = "jarvis_local"
         private const val BACKGROUND_ACTIVE_KEY = "background_voice_active_v1"
         private const val CHANNEL_ID = "jarvis_background_voice"
