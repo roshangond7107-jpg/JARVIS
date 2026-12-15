@@ -1,3 +1,16 @@
+# JARVIS 0.10.0
+
+## Daily briefing controls
+- Added a persistent Daily Briefings setting in Controls.
+- Users can enable or disable the scheduled 8 AM study briefing and 8 PM recall reminder.
+- Turning the setting off cancels both scheduled WorkManager jobs; turning it on schedules them again.
+- Notification permission denial now turns the setting off instead of leaving a misleading enabled state.
+- Briefings remain local and use the bundled rotating facts/prompts; Android may defer delivery due to battery and background-work policies.
+
+## Release metadata
+- Android versionName: 0.10.0
+- Android versionCode: 23
+
 # JARVIS 0.9.0
 
 ## Classic JARVIS voice profile
