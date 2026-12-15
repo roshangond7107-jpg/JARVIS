@@ -67,6 +67,30 @@ object LocalStudyArchiveImporter {
         "keph208" to "Selected Physics Exercise Answers"
     )
 
+    fun importOfficialPdf(
+        context: Context,
+        code: String,
+        subject: String,
+        chapter: String,
+        bytes: ByteArray,
+        coordinator: OfflineLearningCoordinator
+    ): OfflineLearningCoordinator.LearningReport {
+        require(code.matches(Regex("(kebo|keph)\\d{3}"))) { "Invalid NCERT chapter code." }
+        require(bytes.size in 1..MAX_ARCHIVE_ENTRY_BYTES) { "NCERT PDF exceeds the 30 MB limit." }
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val extracted = PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
+            PDFTextStripper().getText(document).take(MAX_PDF_TEXT_CHARS)
+        }.trim()
+        require(extracted.length >= 100) { "NCERT PDF did not contain enough readable text." }
+        return coordinator.learnAndRemember(
+            sourceId = "ncert-class11-2026-27-$code",
+            subject = subject,
+            classLevel = 11,
+            chapter = chapter,
+            chapterText = "Source: NCERT Class XI textbook, Reprint 2026–27.\nOfficial source: https://ncert.nic.in/textbook/pdf/$code.pdf\n\n$extracted"
+        )
+    }
+
     fun importZip(
         context: Context,
         uri: Uri,
