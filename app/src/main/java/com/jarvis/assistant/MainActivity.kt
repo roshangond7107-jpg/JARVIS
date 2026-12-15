@@ -157,6 +157,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         offlineLearningCoordinator = OfflineLearningCoordinator(this)
+        NcertSyncScheduler.schedule(this)
         Thread {
             runCatching { OfflineNeetKnowledgeBootstrap.seed(this, offlineLearningCoordinator) }
                 .onSuccess { runOnUiThread { offlineLearningReady.value = true } }
@@ -165,7 +166,7 @@ class MainActivity : ComponentActivity() {
                 NcertAutoSync.syncClass11(this, offlineLearningCoordinator) { status ->
                     runOnUiThread {
                         brainStatus.value = status
-                        if (status.startsWith("NCERT READY")) {
+                        if (status.startsWith("NCERT VERIFIED")) {
                             offlineLearningReady.value = true
                             assistantReply.value = status
                         }
