@@ -107,6 +107,7 @@ private fun NavigationDockItem(label: String, glyph: String, selected: Boolean, 
 fun JarvisHome(
     appVersion: String,
     onNeetKnowledgeClick: () -> Unit,
+    onImportStudyArchiveClick: () -> Unit,
     transcript: String,
     reply: String,
     brainStatus: String,
@@ -490,6 +491,7 @@ fun JarvisHome(
                             Text("Choose a built-in JARVIS tool.", color = Muted, fontSize = 11.sp)
                             TextButton(onClick = { showToolsDialog = false; showNeetCalculator = true }) { Text("SCIENTIFIC CALCULATOR", color = Cyan) }
                             TextButton(onClick = { showToolsDialog = false; onNeetKnowledgeClick() }) { Text("NEET KNOWLEDGE LIBRARY", color = Cyan) }
+                            TextButton(onClick = { showToolsDialog = false; onImportStudyArchiveClick() }) { Text("IMPORT NCERT ZIP · OFFLINE", color = Cyan) }
                             TextButton(onClick = { showToolsDialog = false; onResearchClick() }) { Text("RESEARCH", color = Cyan) }
                             TextButton(onClick = { showToolsDialog = false; showNotes = true }) { Text("QUICK NOTES", color = Cyan) }
                             TextButton(onClick = { showToolsDialog = false; onSend("quiz me") }) { Text("OFFLINE QUICK QUIZ", color = Cyan) }
