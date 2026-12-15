@@ -167,6 +167,9 @@ object OfflineConversationEngine {
             "neet", "ncert", "class 11", "class 12", "chapter", "thermodynamics",
             "kinetic theory", "oscillation", "physics", "chemistry", "biology",
             "botany", "zoology", "organic chemistry", "inorganic chemistry",
+            "photosynthesis", "respiration", "cell", "dna", "rna", "atom", "molecule",
+            "gravity", "kinematics", "motion", "force", "work energy", "electricity",
+            "magnetism", "chemical bonding", "equilibrium", "periodic table",
             "भौतिकी", "रसायन", "जीवविज्ञान", "अध्याय"
         )
         if (domainTerms.any(q::contains)) return true
