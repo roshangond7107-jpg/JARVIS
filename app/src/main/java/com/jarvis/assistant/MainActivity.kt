@@ -590,28 +590,52 @@ class MainActivity : ComponentActivity() {
         }
 
         if (backendUrl.value.isBlank() || backendToken.value.isBlank()) {
-            if (!OfflineConversationEngine.isStudyRequest(cleanMessage)) {
-                finishLocalCommand(VoiceReplyPolicy.notUnderstood(languageMode.value))
-                brainStatus.value = "OFFLINE · BASIC MODE"
-                return
-            }
             sending.value = true
-            assistantReply.value = if (offlineLearningReady.value) "Searching your study library…" else "Preparing your study library…"
+            assistantReply.value = if (offlineLearningReady.value) "Searching local knowledge…" else "Preparing local knowledge…"
             val pendingReplyIndex = conversation.size
             conversation.add(ChatMessage(fromUser = false, text = assistantReply.value))
             Thread {
                 val hits = if (offlineLearningReady.value) runCatching { offlineLearningCoordinator.search(cleanMessage, 4) }.getOrDefault(emptyList()) else emptyList()
+                val learnedArticle = if (hits.isEmpty() && offlineLearningReady.value) runCatching {
+                    val topic = cleanMessage.replace(Regex("(?i)^(what is|who is|tell me about|explain|define|describe)\\s+"), "").trim().take(120)
+                    if (topic.length < 3) null else FreeKnowledgeFetcher.fetchWikipedia(topic)
+                }.getOrNull() else null
+                val learnReport = learnedArticle?.let { article ->
+                    runCatching {
+                        val sourceText = """
+                            Source: Wikipedia
+                            Article: ${article.title}
+                            URL: ${article.url}
+                            Licence: Creative Commons Attribution-ShareAlike (CC BY-SA); see the article page for attribution history.
+
+                            ${article.extract}
+                        """.trimIndent()
+                        offlineLearningCoordinator.learnAndRemember(
+                            sourceId = "wikipedia-" + article.title.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "-").trim('-').take(70),
+                            subject = "Open General Knowledge",
+                            classLevel = 0,
+                            chapter = "Wikipedia · ${article.title}",
+                            chapterText = sourceText
+                        )
+                    }.getOrNull()
+                }
                 val localReply = when {
-                    hits.isNotEmpty() -> "OFFLINE NEET KNOWLEDGE · SOURCE-BASED\n\n" + hits.take(3).joinToString("\n\n") { hit ->
-                        "${if (hit.classLevel == 0) "[${hit.subject} · ${hit.chapter}]" else "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]"}\n" + hit.text.take(720)
-                    } + "\n\nThis is retrieved study material, not a generated full explanation. Ask a more specific question to narrow the result."
-                    !offlineLearningReady.value -> "The offline NEET library is still being prepared. Please try again shortly."
-                    else -> "I couldn't find that in the offline study library."
+                    hits.isNotEmpty() -> "OFFLINE KNOWLEDGE · SOURCE-BASED\\n\\n" + hits.take(3).joinToString("\\n\\n") { hit ->
+                        "${if (hit.classLevel == 0) "[${hit.subject} · ${hit.chapter}]" else "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]"}\\n" + hit.text.take(720)
+                    } + "\\n\\nRetrieved from JARVIS's saved knowledge."
+                    learnedArticle != null && learnReport != null -> "AUTOMATICALLY LEARNED AND SAVED OFFLINE\\n\\n${learnedArticle.title}\\n\\n${learnedArticle.extract}\\n\\nSource: ${learnedArticle.url}\\nLicence: Wikipedia CC BY-SA. JARVIS saved this source for future offline search."
+                    !offlineLearningReady.value -> "JARVIS's local knowledge library is still preparing. Please try again shortly."
+                    learnedArticle != null -> "I found ${learnedArticle.title}, but couldn't save it to local memory."
+                    else -> "I couldn't find a reliable match in the local library or the approved free source. Try a more specific question, or connect an AI backend for broader reasoning."
                 }
                 runOnUiThread {
                     sending.value = false
                     assistantReply.value = localReply
-                    brainStatus.value = if (hits.isNotEmpty()) "OFFLINE NEET KNOWLEDGE" else "OFFLINE LIBRARY"
+                    brainStatus.value = when {
+                        hits.isNotEmpty() -> "LOCAL KNOWLEDGE"
+                        learnedArticle != null && learnReport != null -> "AUTO-LEARNED · SAVED OFFLINE"
+                        else -> "KNOWLEDGE SEARCH"
+                    }
                     if (pendingReplyIndex in conversation.indices) conversation[pendingReplyIndex] = ChatMessage(fromUser = false, text = localReply)
                     persistConversation()
                     if (autoSpeakEnabled.value || voiceConversationActive.value) speakText(localReply)
