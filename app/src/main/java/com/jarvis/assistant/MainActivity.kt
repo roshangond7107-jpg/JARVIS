@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
     private val classicJarvisVoice = mutableStateOf(true)
     private val keepScreenAwake = mutableStateOf(false)
     private val reducedMotion = mutableStateOf(false)
+    private val intelligenceNotificationsEnabled = mutableStateOf(true)
     private val languageMode = mutableStateOf("AUTO")
     private val conversationMode = mutableStateOf("NORMAL")
     private val backendUrl = mutableStateOf("")
@@ -100,7 +101,14 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
                 .putBoolean("intelligence_notification_permission_asked", true).apply()
-            if (granted) JarvisNotificationScheduler.schedule(this)
+            if (granted && intelligenceNotificationsEnabled.value) {
+                JarvisNotificationScheduler.schedule(this)
+            } else if (!granted) {
+                intelligenceNotificationsEnabled.value = false
+                getSharedPreferences("jarvis_local", MODE_PRIVATE).edit()
+                    .putBoolean("intelligence_notifications_enabled_v1", false).apply()
+                assistantReply.value = "Daily briefings remain off until notification permission is allowed."
+            }
         }
 
     private val speechLauncher =
@@ -149,6 +157,7 @@ class MainActivity : ComponentActivity() {
         classicJarvisVoice.value = localPrefs.getBoolean("classic_jarvis_voice_v1", true)
         keepScreenAwake.value = localPrefs.getBoolean("keep_screen_awake_v1", false)
         reducedMotion.value = localPrefs.getBoolean("reduced_motion_v1", false)
+        intelligenceNotificationsEnabled.value = localPrefs.getBoolean("intelligence_notifications_enabled_v1", true)
         windowFlagForKeepScreenAwake(keepScreenAwake.value)
         webSearchEnabled.value = localPrefs.getBoolean("web_search_v1", false)
         languageMode.value = localPrefs.getString("language_mode_v1", "AUTO") ?: "AUTO"
@@ -221,6 +230,13 @@ class MainActivity : ComponentActivity() {
                     reducedMotion.value = !reducedMotion.value
                     localPrefs.edit().putBoolean("reduced_motion_v1", reducedMotion.value).apply()
                 },
+                intelligenceNotificationsEnabled = intelligenceNotificationsEnabled.value,
+                onToggleIntelligenceNotifications = {
+                    intelligenceNotificationsEnabled.value = !intelligenceNotificationsEnabled.value
+                    localPrefs.edit().putBoolean("intelligence_notifications_enabled_v1", intelligenceNotificationsEnabled.value).apply()
+                    if (intelligenceNotificationsEnabled.value) configureIntelligenceNotifications()
+                    else JarvisNotificationScheduler.cancel(this)
+                },
                 messages = conversation,
                 notes = quickNotes,
                 onAddNote = { note ->
@@ -291,6 +307,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun configureIntelligenceNotifications() {
+        if (!intelligenceNotificationsEnabled.value) {
+            JarvisNotificationScheduler.cancel(this)
+            return
+        }
         if (Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         ) {
