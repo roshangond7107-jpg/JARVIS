@@ -130,6 +130,8 @@ fun JarvisHome(
     onToggleKeepScreenAwake: () -> Unit,
     reducedMotion: Boolean,
     onToggleReducedMotion: () -> Unit,
+    intelligenceNotificationsEnabled: Boolean,
+    onToggleIntelligenceNotifications: () -> Unit,
     messages: List<ChatMessage>,
     notes: List<String>,
     onAddNote: (String) -> Unit,
@@ -442,6 +444,13 @@ fun JarvisHome(
                                     color = if (reducedMotion) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                             Text("Reduces chat message entrance animations.", color = Muted, fontSize = 10.sp)
+                            Surface(onClick = onToggleIntelligenceNotifications, shape = RoundedCornerShape(10.dp),
+                                color = if (intelligenceNotificationsEnabled) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
+                                Text(if (intelligenceNotificationsEnabled) "DAILY BRIEFINGS · ON" else "DAILY BRIEFINGS · OFF",
+                                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                                    color = if (intelligenceNotificationsEnabled) Cyan else Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text("Optional 8 AM study briefing and 8 PM recall reminder. Android may deliver them later than scheduled.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                             Surface(onClick = onToggleBackgroundListening, shape = RoundedCornerShape(10.dp),
                                 color = if (backgroundListening) CrimsonGlow.copy(alpha = 0.34f) else Color(0xFF21151D)) {
                                 Text(if (backgroundListening) "BACKGROUND VOICE · STOP" else "BACKGROUND VOICE · START",
