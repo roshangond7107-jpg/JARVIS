@@ -161,6 +161,19 @@ class MainActivity : ComponentActivity() {
             runCatching { OfflineNeetKnowledgeBootstrap.seed(this, offlineLearningCoordinator) }
                 .onSuccess { runOnUiThread { offlineLearningReady.value = true } }
                 .onFailure { runOnUiThread { assistantReply.value = "Offline NEET library could not be prepared: ${it.message ?: "storage error"}" } }
+            runCatching {
+                NcertAutoSync.syncClass11(this, offlineLearningCoordinator) { status ->
+                    runOnUiThread {
+                        brainStatus.value = status
+                        if (status.startsWith("NCERT READY")) {
+                            offlineLearningReady.value = true
+                            assistantReply.value = status
+                        }
+                    }
+                }
+            }.onFailure {
+                runOnUiThread { brainStatus.value = "NCERT SYNC · RETRY LATER" }
+            }
         }.start()
         loadConversation()
         val voiceFilter = IntentFilter().apply {
