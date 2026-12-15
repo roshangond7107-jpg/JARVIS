@@ -634,9 +634,7 @@ class MainActivity : ComponentActivity() {
                     }.getOrNull()
                 }
                 val localReply = when {
-                    hits.isNotEmpty() -> "OFFLINE KNOWLEDGE · SOURCE-BASED\\n\\n" + hits.take(3).joinToString("\\n\\n") { hit ->
-                        "${if (hit.classLevel == 0) "[${hit.subject} · ${hit.chapter}]" else "[Class ${hit.classLevel} ${hit.subject} · ${hit.chapter}]"}\\n" + hit.text.take(720)
-                    } + "\\n\\nRetrieved from JARVIS's saved knowledge."
+                    hits.isNotEmpty() -> OfflineTutorEngine.teach(cleanMessage, hits)
                     learnedArticle != null && learnReport != null -> "AUTOMATICALLY LEARNED AND SAVED OFFLINE\\n\\n${learnedArticle.title}\\n\\n${learnedArticle.extract}\\n\\nSource: ${learnedArticle.url}\\nLicence: Wikipedia CC BY-SA. JARVIS saved this source for future offline search."
                     !offlineLearningReady.value -> "JARVIS's local knowledge library is still preparing. Please try again shortly."
                     learnedArticle != null -> "I found ${learnedArticle.title}, but couldn't save it to local memory."
