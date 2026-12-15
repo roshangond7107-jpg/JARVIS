@@ -588,7 +588,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // General-purpose conversational intents run fully on-device before knowledge lookup.
-        val conversationReply = OfflineConversationEngine.respond(
+        val conversationReply = if (OfflineConversationEngine.isStudyRequest(cleanMessage)) null else OfflineConversationEngine.respond(
             input = cleanMessage,
             languageMode = languageMode.value,
             recentMessages = recentContext
