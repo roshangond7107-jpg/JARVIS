@@ -78,12 +78,18 @@ object NcertAutoSync {
         var relearned = 0
         chapters.forEachIndexed { index, chapter ->
             val key = "chapter_${chapter.code}"
+            val sourceId = "ncert-class11-2026-27-${chapter.code}"
+            val lastVerified = prefs.getLong("${key}_verified_at", 0L)
+            val checkedRecently = System.currentTimeMillis() - lastVerified < TimeUnit.DAYS.toMillis(7)
+            if (sourceId in known && checkedRecently) {
+                verified++
+                return@forEachIndexed
+            }
             onStatus("NCERT CHECK · ${index + 1}/${chapters.size} · ${chapter.title}")
             try {
                 val bytes = downloadWithRetry(chapter.code)
                 val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
                     .joinToString("") { "%02x".format(it) }
-                val sourceId = "ncert-class11-2026-27-${chapter.code}"
                 val oldDigest = prefs.getString("${key}_sha256", null)
                 val lastLearned = prefs.getLong("${key}_learned_at", 0L)
                 val due = System.currentTimeMillis() - lastLearned >= TimeUnit.DAYS.toMillis(30)
@@ -101,6 +107,7 @@ object NcertAutoSync {
                         .apply()
                     relearned++
                 }
+                prefs.edit().putLong("${key}_verified_at", System.currentTimeMillis()).apply()
                 verified++
             } catch (error: Exception) {
                 errors += "${chapter.code}: ${error.message ?: "download failed"}"
