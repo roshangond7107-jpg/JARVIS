@@ -52,6 +52,7 @@ object NcertAutoSync {
         Chapter("keph207", "Physics", "Waves")
     )
 
+    @Synchronized
     fun syncClass11(
         context: Context,
         coordinator: OfflineLearningCoordinator,
