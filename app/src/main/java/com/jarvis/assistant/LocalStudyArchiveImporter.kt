@@ -79,16 +79,23 @@ object LocalStudyArchiveImporter {
         require(bytes.size in 1..MAX_ARCHIVE_ENTRY_BYTES) { "NCERT PDF exceeds the 30 MB limit." }
         PDFBoxResourceLoader.init(context.applicationContext)
         val extracted = PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
+            require(document.numberOfPages > 0) { "NCERT PDF has no pages." }
             PDFTextStripper().getText(document).take(MAX_PDF_TEXT_CHARS)
         }.trim()
-        require(extracted.length >= 100) { "NCERT PDF did not contain enough readable text." }
-        return coordinator.learnAndRemember(
+        require(extracted.length >= 500) { "NCERT PDF text extraction was incomplete or unreadable." }
+        require(extracted.count { it.isLetter() } >= 200) { "NCERT PDF did not contain enough readable text." }
+        val report = coordinator.learnAndRemember(
             sourceId = "ncert-class11-2026-27-$code",
             subject = subject,
             classLevel = 11,
             chapter = chapter,
             chapterText = "Source: NCERT Class XI textbook, Reprint 2026–27.\nOfficial source: https://ncert.nic.in/textbook/pdf/$code.pdf\n\n$extracted"
         )
+        require(report.completedPasses == OfflineLearningEngine.REQUIRED_PASSES) {
+            "Not all learning passes completed."
+        }
+        require(report.storedChunks > 0) { "No searchable text was indexed." }
+        return report
     }
 
     fun importZip(
