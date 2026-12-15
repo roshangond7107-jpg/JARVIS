@@ -111,6 +111,34 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    private val studyArchiveLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                assistantReply.value = "Importing NCERT PDFs locally. Keep JARVIS open until the import finishes."
+                Thread {
+                    val result = runCatching {
+                        LocalStudyArchiveImporter.importZip(this, uri, offlineLearningCoordinator)
+                    }
+                    runOnUiThread {
+                        result.onSuccess { report ->
+                            offlineLearningReady.value = true
+                            brainStatus.value = "NCERT LIBRARY · LOCAL"
+                            assistantReply.value = buildString {
+                                append("NCERT import complete. ")
+                                append("${report.importedDocuments} PDFs learned, ")
+                                append("${report.storedChunks} searchable sections and ")
+                                append("${report.generatedCards} revision cards created.")
+                                if (report.skippedEntries > 0) append(" ${report.skippedEntries} non-chapter files skipped.")
+                                if (report.errors.isNotEmpty()) append(" Some files need attention: ${report.errors.joinToString("; ").take(500)}")
+                            }
+                        }.onFailure { error ->
+                            assistantReply.value = "NCERT import failed: ${error.message ?: "the archive could not be read"}"
+                        }
+                    }
+                }.start()
+            }
+        }
+
     private val speechLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             listening.value = false
@@ -183,6 +211,7 @@ class MainActivity : ComponentActivity() {
             JarvisHome(
                 appVersion = BuildConfig.VERSION_NAME,
                 onNeetKnowledgeClick = { sendMessage("NEET knowledge status") },
+                onImportStudyArchiveClick = ::launchStudyArchiveImport,
                 transcript = transcript.value,
                 reply = assistantReply.value,
                 brainStatus = brainStatus.value,
@@ -353,6 +382,14 @@ class MainActivity : ComponentActivity() {
         }
         runCatching { startActivity(Intent.createChooser(shareIntent, "Export conversation")) }
             .onFailure { assistantReply.value = "Could not open the share sheet." }
+    }
+
+    private fun launchStudyArchiveImport() {
+        studyArchiveLauncher.launch(arrayOf(
+            "application/zip",
+            "application/x-zip-compressed",
+            "application/octet-stream"
+        ))
     }
 
     private fun sendMessage(message: String) {
