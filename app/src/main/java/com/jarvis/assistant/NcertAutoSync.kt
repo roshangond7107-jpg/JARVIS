@@ -6,6 +6,8 @@ import android.net.NetworkCapabilities
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 /**
  * Automatically builds a private, searchable Class XI NCERT library from official NCERT PDFs.
@@ -70,29 +72,56 @@ object NcertAutoSync {
         val prefs = context.getSharedPreferences("jarvis_ncert_sync", Context.MODE_PRIVATE)
         val knownSources = coordinator.learnedSourceIds().toSet()
         val errors = mutableListOf<String>()
+        val known = knownSources.toSet()
+        var verified = 0
+        var relearned = 0
         chapters.forEachIndexed { index, chapter ->
-            val key = "done_2026_27_${chapter.code}"
-            if (prefs.getBoolean(key, false) || "ncert-class11-2026-27-${chapter.code}" in knownSources) {
-                prefs.edit().putBoolean(key, true).apply()
-                return@forEachIndexed
-            }
-            onStatus("NCERT SYNC · ${index + 1}/${chapters.size} · ${chapter.title}")
+            val key = "chapter_${chapter.code}"
+            onStatus("NCERT CHECK · ${index + 1}/${chapters.size} · ${chapter.title}")
             try {
-                val bytes = download(chapter.code)
-                LocalStudyArchiveImporter.importOfficialPdf(
-                    context, chapter.code, chapter.subject, chapter.title, bytes, coordinator
-                )
-                prefs.edit().putBoolean(key, true).apply()
+                val bytes = downloadWithRetry(chapter.code)
+                val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+                    .joinToString("") { "%02x".format(it) }
+                val sourceId = "ncert-class11-2026-27-${chapter.code}"
+                val oldDigest = prefs.getString("${key}_sha256", null)
+                val lastLearned = prefs.getLong("${key}_learned_at", 0L)
+                val due = System.currentTimeMillis() - lastLearned >= TimeUnit.DAYS.toMillis(30)
+                if (sourceId !in known || digest != oldDigest || due) {
+                    val report = LocalStudyArchiveImporter.importOfficialPdf(
+                        context, chapter.code, chapter.subject, chapter.title, bytes, coordinator
+                    )
+                    require(report.completedPasses == OfflineLearningEngine.REQUIRED_PASSES)
+                    require(report.storedChunks > 0)
+                    require(sourceId in coordinator.learnedSourceIds())
+                    prefs.edit()
+                        .putString("${key}_sha256", digest)
+                        .putLong("${key}_learned_at", System.currentTimeMillis())
+                        .putBoolean("done_2026_27_${chapter.code}", true)
+                        .apply()
+                    relearned++
+                }
+                verified++
             } catch (error: Exception) {
                 errors += "${chapter.code}: ${error.message ?: "download failed"}"
             }
         }
-        val done = prefs.all.keys.count { it.startsWith("done_2026_27_") }
-        onStatus(if (errors.isEmpty() && done == chapters.size) {
-            "NCERT READY · $done/${chapters.size} CLASS XI CHAPTERS"
+        val status = if (errors.isEmpty() && verified == chapters.size) {
+            "NCERT VERIFIED · $verified/${chapters.size} CHAPTERS · RELEARNED $relearned"
         } else {
-            "NCERT PARTIAL · $done/${chapters.size} CHAPTERS · WILL RETRY"
-        })
+            "NCERT PARTIAL · $verified/${chapters.size} VERIFIED · RETRY REQUIRED"
+        }
+        onStatus(status)
+    }
+
+    private fun downloadWithRetry(code: String): ByteArray {
+        var lastError: Exception? = null
+        repeat(3) { attempt ->
+            try { return download(code) } catch (error: Exception) {
+                lastError = error
+                if (attempt < 2) Thread.sleep(700L * (attempt + 1))
+            }
+        }
+        throw lastError ?: IllegalStateException("NCERT download failed.")
     }
 
     private fun download(code: String): ByteArray {
