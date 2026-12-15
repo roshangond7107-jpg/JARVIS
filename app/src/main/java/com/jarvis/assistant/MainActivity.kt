@@ -320,6 +320,10 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("jarvis_local", MODE_PRIVATE)
         if (!prefs.getBoolean("intelligence_notification_permission_asked", false)) {
             intelligenceNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            intelligenceNotificationsEnabled.value = false
+            prefs.edit().putBoolean("intelligence_notifications_enabled_v1", false).apply()
+            assistantReply.value = "Allow JARVIS notifications in Android Settings, then turn Daily Briefings on."
         }
     }
 
