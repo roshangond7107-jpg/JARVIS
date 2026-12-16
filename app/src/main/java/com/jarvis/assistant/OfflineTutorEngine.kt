@@ -27,23 +27,31 @@ object OfflineTutorEngine {
             .thenBy { it.first.first.length })
             .map { it.first }.distinctBy { it.first.lowercase(Locale.ROOT) }.take(6)
         return buildString {
-            appendLine("JARVIS NCERT TUTOR")
-            appendLine("Topic: \${query.trim().take(120)}")
+            appendLine("JARVIS STUDY MODE")
+            appendLine("Topic: ${query.trim().take(120)}")
             appendLine()
-            appendLine("Let's learn from the saved textbook:")
+            appendLine("CORE IDEA")
+            appendLine(ranked.firstOrNull()?.first ?: selected.first().text.take(360).trim())
+            appendLine()
+            appendLine("LEARN IT STEP BY STEP")
             if (ranked.isEmpty()) {
-                selected.forEachIndexed { index, chunk -> appendLine("\${index + 1}. \${chunk.text.take(360).trim()}") }
+                selected.forEachIndexed { index, chunk -> appendLine("${index + 1}. ${chunk.text.take(360).trim()}") }
             } else {
-                ranked.forEachIndexed { index, pair -> appendLine("\${index + 1}. \${pair.first}") }
+                ranked.drop(1).take(4).forEachIndexed { index, pair -> appendLine("${index + 1}. ${pair.first}") }
             }
             appendLine()
-            appendLine("Check your understanding:")
-            appendLine("In your own words, what is the main idea of \${query.trim().take(100)}?")
+            appendLine("QUICK REVISION")
+            appendLine("• Say the core idea in your own words.")
+            appendLine("• Identify one important term or relationship from the points above.")
+            appendLine("• Check the source chapter if you need the full context.")
             appendLine()
-            appendLine("Sources:")
-            selected.map { if (it.classLevel == 0) "\${it.subject} · \${it.chapter}" else "Class \${it.classLevel} \${it.subject} · \${it.chapter}" }
+            appendLine("TEST YOURSELF")
+            appendLine("Without looking above: what is the main idea of ${query.trim().take(100)}?")
+            appendLine()
+            appendLine("SOURCES")
+            selected.map { if (it.classLevel == 0) "${it.subject} · ${it.chapter}" else "Class ${it.classLevel} ${it.subject} · ${it.chapter}" }
                 .distinct().forEach { appendLine("• $it") }
-            append("These are retrieved textbook passages organized as a lesson, not a claim of full AI model training.")
+            append("I only use retrieved source passages here; this is not a guarantee that the source itself is error-free.")
         }
     }
 }
