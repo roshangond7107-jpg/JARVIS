@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
  * Downloads only over an unmetered connection, extracts/indexes locally, and never uploads books.
  */
 object NcertAutoSync {
-    private data class Chapter(val code: String, val subject: String, val title: String)
+    private data class Chapter(val code: String, val subject: String, val title: String, val classLevel: Int = if (code.startsWith("le")) 12 else 11)
 
     private val chapters = listOf(
         Chapter("kebo101", "Biology", "The Living World"),
@@ -78,7 +78,7 @@ object NcertAutoSync {
         var relearned = 0
         chapters.forEachIndexed { index, chapter ->
             val key = "chapter_${chapter.code}"
-            val sourceId = "ncert-class11-2026-27-${chapter.code}"
+            val sourceId = "ncert-class${chapter.classLevel}-2026-27-${chapter.code}"
             val lastVerified = prefs.getLong("${key}_verified_at", 0L)
             val checkedRecently = System.currentTimeMillis() - lastVerified < TimeUnit.DAYS.toMillis(7)
             if (sourceId in known && checkedRecently) {
