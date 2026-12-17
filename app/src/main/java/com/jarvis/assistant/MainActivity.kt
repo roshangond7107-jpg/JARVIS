@@ -26,6 +26,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var offlineLearningCoordinator: OfflineLearningCoordinator
     private val offlineLearningReady = mutableStateOf(false)
     private val conversation = mutableStateListOf<ChatMessage>()
+    private val savedSessions = mutableStateListOf<LocalConversationStore.SavedSession>()
+    private var activeSessionId = "default"
+    private val personalMemories = mutableStateListOf<LocalConversationStore.SavedMemory>()
     private val quickNotes = mutableStateListOf<String>()
     private val transcript = mutableStateOf("")
     private val assistantReply = mutableStateOf("Ready when you are.")
@@ -176,7 +179,10 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread { brainStatus.value = "NCERT SYNC · RETRY LATER" }
             }
         }.start()
-        loadConversation()
+        loadConversationSessions()
+        runCatching { LocalConversationStore.loadMemories(this) }
+            .onSuccess { personalMemories.addAll(it) }
+            .onFailure { assistantReply.value = "Personal memory couldn't be unlocked; stored data was preserved." }
         val voiceFilter = IntentFilter().apply {
             addAction(BackgroundVoiceService.ACTION_RESPONSE)
             addAction(BackgroundVoiceService.ACTION_STATE)
@@ -281,6 +287,12 @@ class MainActivity : ComponentActivity() {
                     else JarvisNotificationScheduler.cancel(this)
                 },
                 messages = conversation,
+                conversationSessions = savedSessions,
+                activeConversationId = activeSessionId,
+                onNewConversation = ::newConversation,
+                onOpenConversation = ::openConversation,
+                personalMemoryCount = personalMemories.size,
+                onShowMemories = ::showPersonalMemories,
                 notes = quickNotes,
                 onAddNote = { note ->
                     val clean = note.trim()
@@ -423,8 +435,34 @@ class MainActivity : ComponentActivity() {
         persistConversation()
         val recentContext = conversation.dropLast(1).takeLast(20)
 
-        // Device-only voice commands run before any backend/network access.
+        // Device-only memory and chat controls run before backend/network access.
         val spokenCommand = cleanMessage.lowercase(Locale.ROOT).removePrefix("jarvis").trim().trimStart(',', ':')
+        when {
+            spokenCommand.startsWith("remember that ") || spokenCommand.startsWith("remember ") ||
+                spokenCommand.startsWith("याद रखना ") || spokenCommand.startsWith("मेरे बारे में याद रखना ") -> {
+                val memory = when {
+                    spokenCommand.startsWith("remember that ") -> cleanMessage.substringAfter("remember that ")
+                    spokenCommand.startsWith("remember ") -> cleanMessage.substringAfter("remember ")
+                    spokenCommand.startsWith("मेरे बारे में याद रखना ") -> cleanMessage.substringAfter("मेरे बारे में याद रखना ")
+                    else -> cleanMessage.substringAfter("याद रखना ")
+                }
+                savePersonalMemory(memory); return
+            }
+            spokenCommand in setOf("what do you remember about me", "show my memories", "list memories", "मेरे बारे में क्या याद है") -> {
+                showPersonalMemories(); return
+            }
+            spokenCommand.startsWith("forget memory ") || spokenCommand.startsWith("delete memory ") -> {
+                val index = spokenCommand.substringAfter("memory ").trim().toIntOrNull()
+                if (index == null || index !in 1..personalMemories.size) finishLocalCommand("Choose a memory number from 1 to ${personalMemories.size}.")
+                else {
+                    val removed = personalMemories.removeAt(index - 1)
+                    LocalConversationStore.saveMemories(this, personalMemories.toList())
+                    finishLocalCommand("Forgot memory ${index}: ${removed.text}")
+                }
+                return
+            }
+            spokenCommand in setOf("new chat", "start new chat", "new conversation") -> { newConversation(); finishLocalCommand("Started a new chat. Previous chats remain saved."); return }
+        }
         when {
             spokenCommand in setOf("stop speaking", "stop talking", "चुप हो जाओ", "बोलना बंद करो") -> { stopSpeaking(); finishLocalCommand("Okay. Voice output stopped."); return }
             spokenCommand in setOf("stop listening", "turn off listening", "सुनना बंद करो") -> {
@@ -785,20 +823,73 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun persistConversation() {
-        runCatching { LocalConversationStore.save(this, conversation.toList()) }
-            .onFailure { assistantReply.value = "I couldn't securely save this conversation. ${it.message ?: "Please try again."}" }
+        if (conversation.isEmpty()) return
+        val title = conversation.firstOrNull { it.fromUser }?.text.orEmpty()
+            .replace(Regex("\\s+"), " ").take(52).ifBlank { "New chat" }
+        val updated = LocalConversationStore.SavedSession(activeSessionId, title, System.currentTimeMillis(), conversation.toList())
+        val index = savedSessions.indexOfFirst { it.id == activeSessionId }
+        if (index >= 0) savedSessions[index] = updated else savedSessions.add(updated)
+        savedSessions.sortByDescending { it.updatedAt }
+        while (savedSessions.size > 30) savedSessions.removeAt(savedSessions.lastIndex)
+        runCatching { LocalConversationStore.saveSessions(this, savedSessions.toList()) }
+            .onFailure { assistantReply.value = "I couldn't securely save chat history. ${it.message ?: "Please try again."}" }
     }
 
-    private fun loadConversation() {
-        runCatching { LocalConversationStore.load(this) }
-            .onSuccess { restored ->
-                conversation.addAll(restored)
-                conversation.lastOrNull { !it.fromUser }?.let { assistantReply.value = it.text }
+    private fun loadConversationSessions() {
+        runCatching { LocalConversationStore.loadSessions(this) }
+            .onSuccess { sessions ->
+                savedSessions.addAll(sessions.sortedByDescending { it.updatedAt })
+                val current = sessions.maxByOrNull { it.updatedAt }
+                if (current != null) {
+                    activeSessionId = current.id
+                    conversation.addAll(current.messages)
+                    current.messages.lastOrNull { !it.fromUser }?.let { assistantReply.value = it.text }
+                }
             }
-            .onFailure {
-                // Keep the encrypted record intact if the Keystore key is unavailable or data is invalid.
-                assistantReply.value = "Saved conversation couldn't be opened securely. Its stored data has been preserved."
-            }
+            .onFailure { assistantReply.value = "Saved chats couldn't be opened securely. Their stored data has been preserved." }
+    }
+
+    private fun newConversation() {
+        if (sending.value) return
+        persistConversation()
+        conversation.clear()
+        activeSessionId = java.util.UUID.randomUUID().toString()
+        transcript.value = ""
+        assistantReply.value = "New chat. What would you like to talk about?"
+    }
+
+    private fun openConversation(id: String) {
+        if (sending.value || id == activeSessionId) return
+        persistConversation()
+        val target = savedSessions.firstOrNull { it.id == id } ?: return
+        conversation.clear()
+        conversation.addAll(target.messages)
+        activeSessionId = target.id
+        assistantReply.value = target.messages.lastOrNull { !it.fromUser }?.text ?: "Chat restored."
+        transcript.value = ""
+    }
+
+    private fun showPersonalMemories() {
+        val reply = if (personalMemories.isEmpty()) {
+            "I haven't saved personal memories yet. Say: remember that I prefer short Hinglish explanations."
+        } else {
+            "JARVIS PERSONAL MEMORY · SAVED ON THIS DEVICE\\n\\n" +
+                personalMemories.mapIndexed { index, memory -> "${index + 1}. ${memory.text}" }.joinToString("\\n") +
+                "\\n\\nSay “forget memory 2” to remove one."
+        }
+        finishLocalCommand(reply)
+    }
+
+    private fun savePersonalMemory(text: String) {
+        val clean = text.trim().take(500)
+        if (clean.isBlank()) { finishLocalCommand("Tell me what you want me to remember."); return }
+        if (personalMemories.any { it.text.equals(clean, ignoreCase = true) }) {
+            finishLocalCommand("I already have that memory saved."); return
+        }
+        if (personalMemories.size >= 100) { finishLocalCommand("Memory is full (100 items). Say “forget memory N” to make room."); return }
+        personalMemories.add(0, LocalConversationStore.SavedMemory(java.util.UUID.randomUUID().toString(), clean, System.currentTimeMillis()))
+        LocalConversationStore.saveMemories(this, personalMemories.toList())
+        finishLocalCommand("Saved to encrypted JARVIS memory on this device. Ask “what do you remember about me?” or say “forget memory 1”.")
     }
     private fun speakReply() {
         // SAY is an explicit request to read the complete answer; automatic replies stay concise.
