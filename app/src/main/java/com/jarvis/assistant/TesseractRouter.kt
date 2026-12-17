@@ -1,8 +1,8 @@
 package com.jarvis.assistant
 
 /**
- * Lightweight intent routing for TESSERACT's five capability domains.
- * This is a handoff hint for existing features, not an AI model or a response generator.
+ * TESSERACT intent classification. It routes requests to existing app capabilities;
+ * it does not generate answers or imply that an unfinished core is online.
  */
 enum class TesseractRoute(val core: InfinityCore, val reason: String) {
     STUDY(InfinityCore.KNOWLEDGE, "Study or NCERT request"),
@@ -12,33 +12,66 @@ enum class TesseractRoute(val core: InfinityCore, val reason: String) {
     REASONING(InfinityCore.MIND, "General explanation or open-ended reasoning")
 }
 
+data class TesseractRouteDecision(
+    val route: TesseractRoute,
+    val matchedPhrase: String?,
+    /** Heuristic confidence, not a calibrated probability. */
+    val confidence: Float,
+    val normalizedInput: String
+)
+
 object TesseractRouter {
     private val studyTerms = listOf(
         "ncert", "neet", "biology", "physics", "chemistry", "chapter", "notes",
-        "quiz", "revision", "explain this", "teach me", "study", "formula", "concept"
+        "quiz", "revision", "explain this", "teach me", "study", "formula", "concept",
+        "padhai", "padhao", "samjhao", "samjha do", "chapter padha", "revision kara",
+        "biology padha", "physics padha", "chemistry padha", "neet ke"
     )
     private val memoryTerms = listOf(
         "remember", "memory", "last time", "previous chat", "chat history",
-        "what did i say", "my preference", "continue our"
+        "what did i say", "my preference", "continue our", "yaad rakho", "yaad hai",
+        "pichli chat", "pichli baar", "maine kya kaha", "meri preference"
     )
     private val voiceTerms = listOf(
         "listen", "stop listening", "voice mode", "speak", "read aloud",
-        "mute", "interrupt", "speech"
+        "mute", "interrupt", "speech", "sunna band", "sun rahe ho",
+        "bolkar batao", "awaaz", "voice chalu", "voice band"
     )
     private val toolTerms = listOf(
         "open app", "launch", "search web", "web search", "browser",
-        "set alarm", "timer", "calculator", "device setting", "navigate"
+        "set alarm", "timer", "calculator", "device setting", "navigate",
+        "app kholo", "browser kholo", "web par search", "alarm lagao",
+        "timer lagao", "calculator kholo", "search karo online"
     )
 
-    fun route(message: String): TesseractRoute {
-        val text = message.trim().lowercase()
-        if (text.isEmpty()) return TesseractRoute.REASONING
-        return when {
-            memoryTerms.any { text.contains(it) } -> TesseractRoute.MEMORY
-            voiceTerms.any { text.contains(it) } -> TesseractRoute.VOICE
-            toolTerms.any { text.contains(it) } -> TesseractRoute.TOOL
-            studyTerms.any { text.contains(it) } -> TesseractRoute.STUDY
-            else -> TesseractRoute.REASONING
+    fun route(message: String): TesseractRoute = classify(message).route
+
+    fun classify(message: String): TesseractRouteDecision {
+        val text = normalize(message)
+        if (text.isEmpty()) {
+            return TesseractRouteDecision(TesseractRoute.REASONING, null, 0.0f, text)
         }
+        // Explicit control/recall intents outrank generic study words in mixed prompts.
+        val candidates = listOf(
+            TesseractRoute.MEMORY to memoryTerms,
+            TesseractRoute.VOICE to voiceTerms,
+            TesseractRoute.TOOL to toolTerms,
+            TesseractRoute.STUDY to studyTerms
+        )
+        for ((route, terms) in candidates) {
+            val match = terms.firstOrNull { text.contains(normalize(it)) }
+            if (match != null) {
+                val confidence = when {
+                    text == normalize(match) -> 0.96f
+                    text.startsWith(normalize(match)) -> 0.90f
+                    else -> 0.78f
+                }
+                return TesseractRouteDecision(route, match, confidence, text)
+            }
+        }
+        return TesseractRouteDecision(TesseractRoute.REASONING, null, 0.55f, text)
     }
+
+    private fun normalize(value: String): String =
+        value.lowercase().trim().replace(Regex("\\s+"), " ")
 }
