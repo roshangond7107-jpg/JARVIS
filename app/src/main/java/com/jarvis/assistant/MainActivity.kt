@@ -647,7 +647,9 @@ class MainActivity : ComponentActivity() {
             val pendingReplyIndex = conversation.size
             conversation.add(ChatMessage(fromUser = false, text = assistantReply.value))
             Thread {
-                val hits = if (offlineLearningReady.value) runCatching { offlineLearningCoordinator.search(cleanMessage, 4) }.getOrDefault(emptyList()) else emptyList()
+                val previousStudyQuestion = conversation.dropLast(1).lastOrNull { it.fromUser }?.text
+                val retrievalQuery = OfflineQueryIntelligence.resolveFollowUp(cleanMessage, previousStudyQuestion)
+                val hits = if (offlineLearningReady.value) runCatching { offlineLearningCoordinator.search(retrievalQuery, 4) }.getOrDefault(emptyList()) else emptyList()
                 val learnedArticle = if (hits.isEmpty() && offlineLearningReady.value) runCatching {
                     val topic = cleanMessage.replace(Regex("(?i)^(what is|who is|tell me about|explain|define|describe)\\s+"), "").trim().take(120)
                     if (topic.length < 3) null else FreeKnowledgeFetcher.fetchWikipedia(topic)
