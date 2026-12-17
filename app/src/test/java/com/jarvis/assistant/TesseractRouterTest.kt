@@ -38,7 +38,7 @@ class TesseractRouterTest {
         assertTrue(TesseractCore.core("mind")!!.state == CoreState.IN_DEVELOPMENT)
     }
 
-    @Test fun blankPromptFallsBackToReasoningRoute() {
+    @Test fun classifierExplainsRouteWithMatchedPhraseAndConfidence() {\n        val decision = TesseractRouter.classify("Please teach me NCERT Biology")\n        assertEquals(TesseractRoute.STUDY, decision.route)\n        assertEquals("ncert", decision.matchedPhrase)\n        assertTrue(decision.confidence > 0.5f)\n    }\n\n    @Test fun hindiAndHinglishRequestsRouteToStudy() {\n        assertEquals(TesseractRoute.STUDY, TesseractRouter.route("Biology padha do"))\n        assertEquals(TesseractRoute.STUDY, TesseractRouter.route("Ye concept samjha do"))\n    }\n\n    @Test fun explicitVoiceControlWinsOverStudyMention() {\n        assertEquals(TesseractRoute.VOICE, TesseractRouter.route("NCERT padhte waqt stop listening"))\n    }\n\n    @Test fun blankPromptFallsBackToReasoningRoute() {
         assertEquals(TesseractRoute.REASONING, TesseractRouter.route("   "))
     }
 }
