@@ -76,6 +76,7 @@ object ChatApi {
                         .put("webSearch", webSearch)
                         .put("languageMode", languageMode)
                         .put("conversationMode", conversationMode)
+                        .put("memoryContext", memoryContext.take(8_000))
                         .toString()
                     connection.outputStream.use { output ->
                         output.write(payload.toByteArray(StandardCharsets.UTF_8))
