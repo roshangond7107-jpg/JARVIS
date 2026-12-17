@@ -34,10 +34,10 @@ object TesseractRouter {
         val text = message.trim().lowercase()
         if (text.isEmpty()) return TesseractRoute.REASONING
         return when {
-            memoryTerms.any(text::contains) -> TesseractRoute.MEMORY
-            voiceTerms.any(text::contains) -> TesseractRoute.VOICE
-            toolTerms.any(text::contains) -> TesseractRoute.TOOL
-            studyTerms.any(text::contains) -> TesseractRoute.STUDY
+            memoryTerms.any { text.contains(it) } -> TesseractRoute.MEMORY
+            voiceTerms.any { text.contains(it) } -> TesseractRoute.VOICE
+            toolTerms.any { text.contains(it) } -> TesseractRoute.TOOL
+            studyTerms.any { text.contains(it) } -> TesseractRoute.STUDY
             else -> TesseractRoute.REASONING
         }
     }
