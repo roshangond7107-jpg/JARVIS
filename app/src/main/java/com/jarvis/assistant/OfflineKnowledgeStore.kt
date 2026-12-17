@@ -116,28 +116,32 @@ class OfflineKnowledgeStore(context: Context) :
     fun search(query: String, limit: Int = 8): List<StoredChunk> {
         if (query.isBlank() || limit <= 0) return emptyList()
         val normalizedQuery = query.trim().lowercase(java.util.Locale.ROOT)
-        val words = Regex("[\\p{L}\\p{N}]+").findAll(normalizedQuery).map { it.value }
-            .filter { it.length > 2 || it == "ph" || it.any(Char::isDigit) }.distinct().toList()
-        if (words.isEmpty()) return emptyList()
-        // Terms are JSON string arrays; quoted matching avoids false hits such as "atom" in "anatomy".
-        val where = words.joinToString(" OR ") { "LOWER(terms) LIKE ?" }
-        val args = words.map { "%\"$it\"%" }.toTypedArray()
+        val coreTerms = OfflineQueryIntelligence.terms(normalizedQuery)
+        val expandedTerms = OfflineQueryIntelligence.expand(coreTerms)
+        if (expandedTerms.isEmpty()) return emptyList()
+        // Exact JSON-term matching avoids partial-word noise. Core words score most;
+        // aliases improve recall for Hinglish/Hindi and common NCERT vocabulary.
+        val where = expandedTerms.joinToString(" OR ") { "LOWER(terms) LIKE ?" }
+        val args = expandedTerms.map { "%\\\"$it\\\"%" }.toTypedArray()
         val found = mutableListOf<Pair<StoredChunk, Int>>()
         readableDatabase.query(
             "chunks", arrayOf("source_id", "subject", "class_level", "chapter", "content", "terms"),
-            where, args, null, null, null, (limit * 12).coerceAtMost(240).toString()
+            where, args, null, null, null, (limit * 20).coerceAtMost(400).toString()
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val encodedTerms = JSONArray(cursor.getString(5))
                 val terms = (0 until encodedTerms.length()).map { encodedTerms.getString(it) }.toSet()
-                val overlap = words.count { it in terms }
+                val coreHits = coreTerms.count { it in terms }
+                val aliasHits = (expandedTerms - coreTerms.toSet()).count { it in terms }
                 val content = cursor.getString(4)
+                val lowerContent = content.lowercase(java.util.Locale.ROOT)
                 val chapter = cursor.getString(3)
                 val subject = cursor.getString(1)
-                val phraseBonus = if (normalizedQuery.length >= 4 && content.lowercase(java.util.Locale.ROOT).contains(normalizedQuery)) 4 else 0
+                val phraseBonus = if (normalizedQuery.length >= 4 && lowerContent.contains(normalizedQuery)) 12 else 0
+                val coverageBonus = if (coreTerms.isNotEmpty()) coreHits * 8 / coreTerms.size else 0
                 val metadataBonus = if (chapter.lowercase(java.util.Locale.ROOT).contains(normalizedQuery) ||
-                    subject.lowercase(java.util.Locale.ROOT).contains(normalizedQuery)) 2 else 0
-                val score = overlap * 3 + phraseBonus + metadataBonus
+                    subject.lowercase(java.util.Locale.ROOT).contains(normalizedQuery)) 6 else 0
+                val score = coreHits * 10 + aliasHits * 2 + coverageBonus + phraseBonus + metadataBonus
                 found += StoredChunk(cursor.getString(0), subject, cursor.getInt(2),
                     chapter, content, terms) to score
             }
