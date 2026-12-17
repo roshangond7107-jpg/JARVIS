@@ -62,6 +62,78 @@ object LocalConversationStore {
             .commit()) { "Could not save encrypted conversation history." }
     }
 
+
+    data class SavedSession(val id: String, val title: String, val updatedAt: Long, val messages: List<ChatMessage>)
+    data class SavedMemory(val id: String, val text: String, val createdAt: Long)
+
+    fun loadSessions(context: Context): List<SavedSession> {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val encoded = prefs.getString("conversation_sessions_v1_encrypted", null)
+        if (encoded == null) {
+            val legacy = load(context)
+            if (legacy.isEmpty()) return emptyList()
+            val migrated = SavedSession("default", legacy.firstOrNull { it.fromUser }?.text?.take(48) ?: "Chat",
+                System.currentTimeMillis(), legacy)
+            saveSessions(context, listOf(migrated))
+            return listOf(migrated)
+        }
+        val root = JSONArray(decrypt(encoded))
+        return (0 until root.length()).mapNotNull { index ->
+            val item = root.optJSONObject(index) ?: return@mapNotNull null
+            val messages = parse(item.optJSONArray("messages")?.toString() ?: "[]")
+            val id = item.optString("id").take(80)
+            if (id.isBlank()) null else SavedSession(id, item.optString("title").take(100).ifBlank { "Chat" },
+                item.optLong("updatedAt"), messages)
+        }.takeLast(30)
+    }
+
+    fun saveSessions(context: Context, sessions: List<SavedSession>) {
+        val root = JSONArray()
+        sessions.takeLast(30).forEach { session ->
+            val messages = JSONArray()
+            session.messages.takeLast(80).forEach { message ->
+                messages.put(JSONObject().apply {
+                    put("fromUser", message.fromUser)
+                    put("text", message.text.take(4_000))
+                    put("sources", JSONArray().apply {
+                        message.sources.take(8).forEach { source ->
+                            put(JSONObject().put("title", source.title.take(160)).put("url", source.url.take(1_500)))
+                        }
+                    })
+                })
+            }
+            root.put(JSONObject().put("id", session.id.take(80)).put("title", session.title.take(100))
+                .put("updatedAt", session.updatedAt).put("messages", messages))
+        }
+        val encrypted = encrypt(root.toString())
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("conversation_sessions_v1_encrypted", encrypted)
+            .commit()) { "Could not save conversation archive securely." }
+    }
+
+    fun loadMemories(context: Context): List<SavedMemory> {
+        val encoded = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("jarvis_memories_v1_encrypted", null) ?: return emptyList()
+        val root = JSONArray(decrypt(encoded))
+        return (0 until root.length()).mapNotNull { index ->
+            val item = root.optJSONObject(index) ?: return@mapNotNull null
+            val id = item.optString("id")
+            val text = item.optString("text").trim().take(500)
+            if (id.isBlank() || text.isBlank()) null else SavedMemory(id, text, item.optLong("createdAt"))
+        }.take(100)
+    }
+
+    fun saveMemories(context: Context, memories: List<SavedMemory>) {
+        val root = JSONArray()
+        memories.take(100).forEach { memory ->
+            root.put(JSONObject().put("id", memory.id.take(80)).put("text", memory.text.take(500))
+                .put("createdAt", memory.createdAt))
+        }
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("jarvis_memories_v1_encrypted", encrypt(root.toString()))
+            .commit()) { "Could not save JARVIS memory securely." }
+    }
+
     fun saveClientToken(context: Context, token: String) {
         val encrypted = encrypt(token)
         check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
