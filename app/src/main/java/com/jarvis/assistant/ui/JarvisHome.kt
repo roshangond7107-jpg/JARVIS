@@ -134,6 +134,12 @@ fun JarvisHome(
     intelligenceNotificationsEnabled: Boolean,
     onToggleIntelligenceNotifications: () -> Unit,
     messages: List<ChatMessage>,
+    conversationSessions: List<com.jarvis.assistant.LocalConversationStore.SavedSession>,
+    activeConversationId: String,
+    onNewConversation: () -> Unit,
+    onOpenConversation: (String) -> Unit,
+    personalMemoryCount: Int,
+    onShowMemories: () -> Unit,
     notes: List<String>,
     onAddNote: (String) -> Unit,
     onDeleteNote: (String) -> Unit,
@@ -153,6 +159,7 @@ fun JarvisHome(
     onTestBackendConnection: (String, String) -> Unit
 ) {
     var showClearDialog by remember { mutableStateOf(false) }
+    var showHistoryDialog by remember { mutableStateOf(false) }
     var showSearchBar by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showPrivacyDialog by remember { mutableStateOf(false) }
@@ -196,6 +203,14 @@ fun JarvisHome(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("J.A.R.V.I.S.", color = Color(0xFFF4E9EC), fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
                         Text("PERSONAL SYSTEM  /  " + appVersion, color = Muted, fontSize = 8.sp, letterSpacing = 1.4.sp)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Surface(onClick = onNewConversation, shape = CircleShape, color = Panel) {
+                            Text("+", modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), color = Color(0xFFFFA0AF), fontSize = 16.sp)
+                        }
+                        Surface(onClick = { showHistoryDialog = true }, shape = CircleShape, color = Panel) {
+                            Text("☷", modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp), color = Muted, fontSize = 14.sp)
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
                         VoiceReactor(
@@ -632,6 +647,40 @@ fun JarvisHome(
                     confirmButton = {
                         TextButton(onClick = { showPrivacyDialog = false }) { Text("Got it", color = Cyan) }
                     },
+                    containerColor = Panel,
+                    titleContentColor = Color(0xFFEAF4FA),
+                    textContentColor = Muted
+                )
+            }
+            if (showHistoryDialog) {
+                AlertDialog(
+                    onDismissRequest = { showHistoryDialog = false },
+                    title = { Text("CHAT HISTORY", color = Color(0xFFFFA0AF), fontSize = 16.sp, letterSpacing = 1.2.sp) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                            Text("Saved privately on this device · ${conversationSessions.size}/30 chats", color = Muted, fontSize = 10.sp)
+                            Text("PERSONAL MEMORY · ${personalMemoryCount} saved", color = Color(0xFFFFA0AF), fontSize = 10.sp,
+                                modifier = Modifier.clickable { showHistoryDialog = false; onShowMemories() }.padding(vertical = 6.dp))
+                            Text("＋ NEW CHAT", color = Color(0xFFFFA0AF), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.fillMaxWidth().clickable { showHistoryDialog = false; onNewConversation() }.padding(vertical = 8.dp))
+                            conversationSessions.sortedByDescending { it.updatedAt }.forEach { session ->
+                                Surface(
+                                    onClick = { showHistoryDialog = false; onOpenConversation(session.id) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (session.id == activeConversationId) CrimsonPanel else Panel,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, if (session.id == activeConversationId) CrimsonGlow else Color.Transparent)
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                        Text(session.title, color = Color(0xFFEAF4FA), fontSize = 12.sp, maxLines = 2)
+                                        Text("${session.messages.size} messages · " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(session.updatedAt)),
+                                            color = Muted, fontSize = 9.sp)
+                                    }
+                                }
+                            }
+                            if (conversationSessions.isEmpty()) Text("Your chats will appear here as you talk to JARVIS.", color = Muted, fontSize = 11.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showHistoryDialog = false }) { Text("Close") } },
                     containerColor = Panel,
                     titleContentColor = Color(0xFFEAF4FA),
                     textContentColor = Muted
