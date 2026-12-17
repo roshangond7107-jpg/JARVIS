@@ -52,6 +52,23 @@ internal object OfflineQueryIntelligence {
             .take(24)
             .toList()
 
+    /** Reuse the last study topic when the user asks a short follow-up, fully offline. */
+    fun resolveFollowUp(query: String, previousQuestion: String?): String {
+        val q = query.trim().lowercase(Locale.ROOT)
+        val followUpPhrases = listOf(
+            "explain more", "more detail", "in detail", "give example", "examples",
+            "short notes", "make notes", "revise this", "repeat that", "simpler",
+            "simplify", "in hindi", "hindi me", "hinglish", "why is that",
+            "how so", "what about that", "और समझाओ", "उदाहरण", "हिंदी में",
+            "फिर से", "सरल भाषा", "नोट्स", "और विस्तार"
+        )
+        val previous = previousQuestion?.trim()?.takeIf { it.length >= 4 } ?: return query
+        val isFollowUp = followUpPhrases.any { q.contains(it) } ||
+            q in setOf("explain it", "explain that", "more", "continue", "again", "example", "notes", "why", "how", "समझाओ", "और")
+        if (!isFollowUp) return query
+        return (previous.take(180) + " " + query.take(100)).trim()
+    }
+
     fun expand(core: List<String>): List<String> {
         val all = linkedSetOf<String>()
         core.forEach { term ->
