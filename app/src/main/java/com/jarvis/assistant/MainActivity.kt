@@ -707,7 +707,8 @@ class MainActivity : ComponentActivity() {
             languageMode = languageMode.value,
             conversationMode = conversationMode.value,
             bearerToken = backendToken.value,
-            history = recentContext
+            history = recentContext,
+            memoryContext = personalMemories.take(30).joinToString("\\n") { it.text }
         ) { result ->
             runOnUiThread {
                 sending.value = false
