@@ -812,14 +812,18 @@ class MainActivity : ComponentActivity() {
 
     private fun clearConversation() {
         if (sending.value) return
-        runCatching { LocalConversationStore.clear(this) }
+        val remaining = savedSessions.filterNot { it.id == activeSessionId }
+        runCatching { LocalConversationStore.saveSessions(this, remaining) }
             .onSuccess {
+                savedSessions.clear()
+                savedSessions.addAll(remaining)
                 conversation.clear()
+                activeSessionId = java.util.UUID.randomUUID().toString()
                 transcript.value = ""
-                assistantReply.value = "Ready when you are."
+                assistantReply.value = "This chat was cleared. Other saved chats remain in History."
             }
             .onFailure {
-                assistantReply.value = "Could not clear saved history: " + (it.message ?: "storage error")
+                assistantReply.value = "Could not clear this chat: " + (it.message ?: "storage error")
             }
     }
 
