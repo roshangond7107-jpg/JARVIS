@@ -99,7 +99,7 @@ object NcertAutoSync {
     )
 
     @Synchronized
-    fun syncClass11(
+    fun syncAllNcert(
         context: Context,
         coordinator: OfflineLearningCoordinator,
         onStatus: (String) -> Unit
