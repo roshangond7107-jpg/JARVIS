@@ -13,7 +13,7 @@ class NcertSyncWorker(
         val coordinator = OfflineLearningCoordinator(applicationContext)
         return try {
             var finalStatus = "NCERT SYNC"
-            NcertAutoSync.syncClass11(applicationContext, coordinator) { finalStatus = it }
+            NcertAutoSync.syncAllNcert(applicationContext, coordinator) { finalStatus = it }
             if (finalStatus.startsWith("NCERT PARTIAL") ||
                 finalStatus.startsWith("NCERT · WAITING")) Result.retry()
             else Result.success()
