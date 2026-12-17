@@ -170,6 +170,16 @@ object OfflineConversationEngine {
             "photosynthesis", "respiration", "cell", "dna", "rna", "atom", "molecule",
             "gravity", "kinematics", "motion", "force", "work energy", "electricity",
             "magnetism", "chemical bonding", "equilibrium", "periodic table",
+            "mitochondria", "chloroplast", "enzyme", "hormone", "reproduction",
+            "inheritance", "evolution", "human physiology", "plant physiology",
+            "cell cycle", "cell division", "genetics", "biotechnology", "ecology",
+            "biodiversity", "taxonomy", "morphology", "anatomy", "plant kingdom",
+            "animal kingdom", "goc", "isomerism", "hydrocarbon", "electrochemistry",
+            "thermodynamic", "waves", "optics", "semiconductor", "units and dimensions",
+            "kinetic energy", "potential energy", "newton law", "periodic properties",
+            "coordination compound", "aldehyde", "ketone", "amino acid", "protein",
+            "mitosis", "meiosis", "photosynthetic", "श्वसन", "प्रकाश संश्लेषण",
+            "कोशिका", "आनुवंशिकी", "वंशागति", "उत्क्रांति", "पारिस्थितिकी",
             "भौतिकी", "रसायन", "जीवविज्ञान", "अध्याय"
         )
         if (domainTerms.any(q::contains)) return true
