@@ -708,7 +708,7 @@ class MainActivity : ComponentActivity() {
             conversationMode = conversationMode.value,
             bearerToken = backendToken.value,
             history = recentContext,
-            memoryContext = personalMemories.take(30).joinToString("\\n") { it.text }
+            memoryContext = personalMemories.take(30).joinToString("\n") { it.text }
         ) { result ->
             runOnUiThread {
                 sending.value = false
@@ -878,9 +878,9 @@ class MainActivity : ComponentActivity() {
         val reply = if (personalMemories.isEmpty()) {
             "I haven't saved personal memories yet. Say: remember that I prefer short Hinglish explanations."
         } else {
-            "JARVIS PERSONAL MEMORY · SAVED ON THIS DEVICE\\n\\n" +
-                personalMemories.mapIndexed { index, memory -> "${index + 1}. ${memory.text}" }.joinToString("\\n") +
-                "\\n\\nSay “forget memory 2” to remove one."
+            "JARVIS PERSONAL MEMORY · SAVED ON THIS DEVICE\n\n" +
+                personalMemories.mapIndexed { index, memory -> "${index + 1}. ${memory.text}" }.joinToString("\n") +
+                "\n\nSay “forget memory 2” to remove one."
         }
         finishLocalCommand(reply)
     }
