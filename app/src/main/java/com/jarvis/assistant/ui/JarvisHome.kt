@@ -521,10 +521,25 @@ fun JarvisHome(
                     onDismissRequest = { showBrainDialog = false },
                     title = { Text("JARVIS BRAIN") },
                     text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("SYSTEM STATUS  ·  $brainStatus", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                            Text("Offline tools and the locally indexed knowledge library work on this device. Open-ended AI reasoning requires a configured compatible backend; this screen does not imply a full language model is installed locally.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                            Text(if (backendTokenConfigured) "A backend is configured." else "No backend connection is configured.", color = Muted, fontSize = 11.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                            Text("TESSERACT · FIVE CORE SYSTEM", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("SYSTEM STATUS · $brainStatus", color = Cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("Five capability cores. ACTIVE means the supporting feature exists—not that every core is an autonomous AI model.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                            com.jarvis.assistant.TesseractCore.cores.forEach { core ->
+                                Surface(shape = RoundedCornerShape(12.dp), color = CrimsonPanel, border = androidx.compose.foundation.BorderStroke(1.dp, CrimsonGlow.copy(alpha = 0.28f))) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(core.glyph, color = Color(0xFFFFA0AF), fontSize = 16.sp)
+                                            Text(core.title, color = Color(0xFFF4E9EC), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                            Spacer(Modifier.weight(1f))
+                                            Text(if (core.state == com.jarvis.assistant.CoreState.ACTIVE) "ACTIVE" else "BUILDING", color = if (core.state == com.jarvis.assistant.CoreState.ACTIVE) Cyan else Color(0xFFFFC078), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                        }
+                                        Text(core.purpose, color = Muted, fontSize = 10.sp)
+                                        Text(core.currentCapability, color = Muted, fontSize = 9.sp, lineHeight = 14.sp)
+                                    }
+                                }
+                            }
+                            Text(if (backendTokenConfigured) "A backend is configured." else "No backend connection is configured.", color = Muted, fontSize = 10.sp)
                             TextButton(onClick = { showBrainDialog = false; backendUrlDraft = backendUrl; backendTokenDraft = ""; showBackendDialog = true }) { Text("BACKEND CONNECTION", color = Cyan) }
                         }
                     },
