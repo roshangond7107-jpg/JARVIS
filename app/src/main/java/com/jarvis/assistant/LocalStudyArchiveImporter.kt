@@ -64,7 +64,61 @@ object LocalStudyArchiveImporter {
         "keph205" to "Kinetic Theory",
         "keph206" to "Oscillations",
         "keph207" to "Waves",
-        "keph208" to "Selected Physics Exercise Answers"
+        "keph208" to "Selected Physics Exercise Answers",
+        "kech101" to "Some Basic Concepts of Chemistry",
+        "kech102" to "Structure of Atom",
+        "kech103" to "Classification of Elements and Periodicity",
+        "kech104" to "Chemical Bonding and Molecular Structure",
+        "kech105" to "States of Matter",
+        "kech106" to "Thermodynamics",
+        "kech107" to "Equilibrium",
+        "kech108" to "Redox Reactions",
+        "kech109" to "Hydrogen",
+        "kech110" to "The s-Block Elements",
+        "kech111" to "The p-Block Elements",
+        "kech112" to "Organic Chemistry: Basic Principles and Techniques",
+        "kech113" to "Hydrocarbons",
+        "kech114" to "Environmental Chemistry",
+        "lebo101" to "Reproduction in Organisms",
+        "lebo102" to "Sexual Reproduction in Flowering Plants",
+        "lebo103" to "Human Reproduction",
+        "lebo104" to "Reproductive Health",
+        "lebo105" to "Principles of Inheritance and Variation",
+        "lebo106" to "Molecular Basis of Inheritance",
+        "lebo107" to "Evolution",
+        "lebo108" to "Human Health and Disease",
+        "lebo109" to "Strategies for Enhancement in Food Production",
+        "lebo110" to "Microbes in Human Welfare",
+        "lebo111" to "Biotechnology: Principles and Processes",
+        "lebo112" to "Biotechnology and Its Applications",
+        "lebo113" to "Organisms and Populations",
+        "lebo114" to "Ecosystem",
+        "lebo115" to "Biodiversity and Conservation",
+        "lebo116" to "Environmental Issues",
+        "leph101" to "Electric Charges and Fields",
+        "leph102" to "Electrostatic Potential and Capacitance",
+        "leph103" to "Current Electricity",
+        "leph104" to "Moving Charges and Magnetism",
+        "leph105" to "Magnetism and Matter",
+        "leph106" to "Electromagnetic Induction",
+        "leph107" to "Alternating Current",
+        "leph108" to "Electromagnetic Waves",
+        "leph109" to "Ray Optics and Optical Instruments",
+        "leph110" to "Wave Optics",
+        "leph111" to "Dual Nature of Radiation and Matter",
+        "leph112" to "Atoms",
+        "leph113" to "Nuclei",
+        "leph114" to "Semiconductor Electronics",
+        "lech101" to "Solutions",
+        "lech102" to "Electrochemistry",
+        "lech103" to "Chemical Kinetics",
+        "lech104" to "The d- and f-Block Elements",
+        "lech105" to "Coordination Compounds",
+        "lech106" to "Haloalkanes and Haloarenes",
+        "lech107" to "Alcohols, Phenols and Ethers",
+        "lech108" to "Aldehydes, Ketones and Carboxylic Acids",
+        "lech109" to "Amines",
+        "lech110" to "Biomolecules"
     )
 
     fun importOfficialPdf(
@@ -75,7 +129,7 @@ object LocalStudyArchiveImporter {
         bytes: ByteArray,
         coordinator: OfflineLearningCoordinator
     ): OfflineLearningCoordinator.LearningReport {
-        require(code.matches(Regex("(kebo|keph)\\d{3}"))) { "Invalid NCERT chapter code." }
+        require(code.matches(Regex("(kebo|keph|kech|lebo|leph|lech)\\d{3}"))) { "Invalid NCERT chapter code." }
         require(bytes.size in 1..MAX_ARCHIVE_ENTRY_BYTES) { "NCERT PDF exceeds the 30 MB limit." }
         PDFBoxResourceLoader.init(context.applicationContext)
         val extracted = PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
@@ -85,11 +139,11 @@ object LocalStudyArchiveImporter {
         require(extracted.length >= 500) { "NCERT PDF text extraction was incomplete or unreadable." }
         require(extracted.count { it.isLetter() } >= 200) { "NCERT PDF did not contain enough readable text." }
         val report = coordinator.learnAndRemember(
-            sourceId = "ncert-class11-2026-27-$code",
+            sourceId = "ncert-class${if (code.startsWith("le")) 12 else 11}-2026-27-$code",
             subject = subject,
-            classLevel = 11,
+            classLevel = if (code.startsWith("le")) 12 else 11,
             chapter = chapter,
-            chapterText = "Source: NCERT Class XI textbook, Reprint 2026–27.\nOfficial source: https://ncert.nic.in/textbook/pdf/$code.pdf\n\n$extracted"
+            chapterText = "Source: NCERT Class ${if (code.startsWith("le")) 12 else 11} textbook, Reprint 2026–27.\nOfficial source: https://ncert.nic.in/textbook/pdf/$code.pdf\n\n$extracted"
         )
         require(report.completedPasses == OfflineLearningEngine.REQUIRED_PASSES) {
             "Not all learning passes completed."
