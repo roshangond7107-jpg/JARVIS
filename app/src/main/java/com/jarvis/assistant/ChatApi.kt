@@ -37,6 +37,7 @@ object ChatApi {
         conversationMode: String = "NORMAL",
         bearerToken: String,
         history: List<ChatMessage> = emptyList(),
+        memoryContext: String = "",
         onResult: (Result<ChatApiResponse>) -> Unit
     ) {
         executor.execute {
