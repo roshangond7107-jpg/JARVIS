@@ -168,7 +168,7 @@ object LocalStudyArchiveImporter {
                 val normalized = fileName.lowercase(Locale.ROOT).replace(" (1)", "")
                 if (!normalized.endsWith(".pdf") ||
                     normalized in setOf("kebo1ps.pdf", "keph1ps.pdf", "keph2ps.pdf") ||
-                    !normalized.startsWith("kebo") && !normalized.startsWith("keph")) {
+                    !listOf("kebo", "keph", "kech", "lebo", "leph", "lech").any { normalized.startsWith(it) }) {
                     skipped++
                     zip.closeEntry()
                     continue
@@ -192,7 +192,12 @@ object LocalStudyArchiveImporter {
                     val baseName = normalized.removeSuffix(".pdf")
                     val chapter = chapterNames[baseName]
                         ?: throw IllegalArgumentException("Unrecognised NCERT chapter filename.")
-                    val subject = if (baseName.startsWith("kebo")) "Biology" else "Physics"
+                    val subject = when {
+                        baseName.startsWith("kebo") || baseName.startsWith("lebo") -> "Biology"
+                        baseName.startsWith("kech") || baseName.startsWith("lech") -> "Chemistry"
+                        else -> "Physics"
+                    }
+                    val classLevel = if (baseName.startsWith("le")) 12 else 11
                     val extracted = PDDocument.load(ByteArrayInputStream(bytes)).use { document ->
                         PDFTextStripper().getText(document).take(MAX_PDF_TEXT_CHARS)
                     }.trim()
@@ -203,7 +208,7 @@ object LocalStudyArchiveImporter {
                     val report = coordinator.learnAndRemember(
                         sourceId = "user-ncert-$digest",
                         subject = subject,
-                        classLevel = 11,
+                        classLevel = classLevel,
                         chapter = chapter,
                         chapterText = extracted
                     )
