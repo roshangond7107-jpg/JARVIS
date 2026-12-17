@@ -118,6 +118,8 @@ class OfflineKnowledgeStore(context: Context) :
         val normalizedQuery = query.trim().lowercase(java.util.Locale.ROOT)
         val coreTerms = OfflineQueryIntelligence.terms(normalizedQuery)
         val expandedTerms = OfflineQueryIntelligence.expand(coreTerms)
+        val coreTermSet = coreTerms.toSet()
+        val aliasTerms = expandedTerms.filterNot { it in coreTermSet }
         if (expandedTerms.isEmpty()) return emptyList()
         // Exact JSON-term matching avoids partial-word noise. Core words score most;
         // aliases improve recall for Hinglish/Hindi and common NCERT vocabulary.
@@ -132,7 +134,7 @@ class OfflineKnowledgeStore(context: Context) :
                 val encodedTerms = JSONArray(cursor.getString(5))
                 val terms = (0 until encodedTerms.length()).map { encodedTerms.getString(it) }.toSet()
                 val coreHits = coreTerms.count { it in terms }
-                val aliasHits = (expandedTerms - coreTerms.toSet()).count { it in terms }
+                val aliasHits = aliasTerms.count { it in terms }
                 val content = cursor.getString(4)
                 val lowerContent = content.lowercase(java.util.Locale.ROOT)
                 val chapter = cursor.getString(3)
