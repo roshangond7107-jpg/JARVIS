@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
                 .onSuccess { runOnUiThread { offlineLearningReady.value = true } }
                 .onFailure { runOnUiThread { assistantReply.value = "Offline NEET library could not be prepared: ${it.message ?: "storage error"}" } }
             runCatching {
-                NcertAutoSync.syncClass11(this, offlineLearningCoordinator) { status ->
+                NcertAutoSync.syncAllNcert(this, offlineLearningCoordinator) { status ->
                     runOnUiThread {
                         brainStatus.value = status
                         if (status.startsWith("NCERT VERIFIED")) {
