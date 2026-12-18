@@ -44,7 +44,21 @@ object TesseractRouter {
         "timer lagao", "calculator kholo", "search karo online"
     )
 
-    fun route(message: String): TesseractRoute = classify(message).route\n\n    fun routes(message: String): List<TesseractRoute> {\n        val text = normalize(message)\n        if (text.isEmpty()) return listOf(TesseractRoute.REASONING)\n        val found = listOf(\n            TesseractRoute.MEMORY to memoryTerms,\n            TesseractRoute.VOICE to voiceTerms,\n            TesseractRoute.TOOL to toolTerms,\n            TesseractRoute.STUDY to studyTerms\n        ).filter { (_, terms) -> terms.any { text.contains(normalize(it)) } }\n            .map { it.first }.distinct()\n        return found.ifEmpty { listOf(TesseractRoute.REASONING) }\n    }
+    fun route(message: String): TesseractRoute = classify(message).route
+
+    fun routes(message: String): List<TesseractRoute> {
+        val text = normalize(message)
+        if (text.isEmpty()) return listOf(TesseractRoute.REASONING)
+        val found = listOf(
+            TesseractRoute.MEMORY to memoryTerms,
+            TesseractRoute.VOICE to voiceTerms,
+            TesseractRoute.TOOL to toolTerms,
+            TesseractRoute.STUDY to studyTerms
+        ).filter { pair -> pair.second.any { term -> text.contains(normalize(term)) } }
+            .map { pair -> pair.first }
+            .distinct()
+        return found.ifEmpty { listOf(TesseractRoute.REASONING) }
+    }
 
     fun classify(message: String): TesseractRouteDecision {
         val text = normalize(message)
